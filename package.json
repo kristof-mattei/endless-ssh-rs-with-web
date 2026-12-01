@@ -58,7 +58,7 @@
         "oxlint": "1.95.0",
         "oxlint-tsgolint": "7.0.2009",
         "tailwindcss": "4.3.5",
-        "tar": "8.0.2",
+        "tar": "8.0.3",
         "typescript": "6.0.3",
         "vite": "catalog:default",
         "vite-plugin-checker": "1.1.0",
