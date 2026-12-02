@@ -1,4 +1,24 @@
 <!-- header goes here -->
+## [1.2.9](https://github.com/kristof-mattei/endless-ssh-rs-with-web/compare/v1.2.8..v1.2.9) - 2026-12-02
+
+### 🐛 Bug Fixes
+
+- *(deps)* Update rust crate sqlx to v0.9.1 by [renovate\[bot\]](https://github.com/renovate[bot]) ([`029331c`](https://github.com/kristof-mattei/endless-ssh-rs-with-web/commit/029331c30e161df4e088e01370e806e8a4181c4e))
+- *(deps)* Update rust crate url to v2.5.9 by [renovate\[bot\]](https://github.com/renovate[bot]) ([`821a178`](https://github.com/kristof-mattei/endless-ssh-rs-with-web/commit/821a1781d5204382b2bc8d6857a110a4da0bcc8f))
+- *(deps)* Update rust crate clap to v4.6.10 by [renovate\[bot\]](https://github.com/renovate[bot]) ([`d589de5`](https://github.com/kristof-mattei/endless-ssh-rs-with-web/commit/d589de5b1fd499ebb4358500125a9c610a543c2d))
+- *(deps)* Update rust crate jiff to v1.0.3 by [renovate\[bot\]](https://github.com/renovate[bot]) ([`f0d08fd`](https://github.com/kristof-mattei/endless-ssh-rs-with-web/commit/f0d08fde4a42bbd2d41e6edcb2b58c203ff4ad08))
+- *(deps)* Update rust crate ipnet to v2.12.3 by [renovate\[bot\]](https://github.com/renovate[bot]) ([`4a1bf0b`](https://github.com/kristof-mattei/endless-ssh-rs-with-web/commit/4a1bf0b169c979fbfae92e855b0d049bd990fffb))
+- *(deps)* Update ip-address (npm) to v10.7.7 by [renovate\[bot\]](https://github.com/renovate[bot]) ([`23fbe27`](https://github.com/kristof-mattei/endless-ssh-rs-with-web/commit/23fbe2719c0ba62ed360c9dc5c9c68579edde2dd))
+- *(deps)* Update maplibre-gl (npm) to v6.20.0 by [renovate\[bot\]](https://github.com/renovate[bot]) ([`6b07815`](https://github.com/kristof-mattei/endless-ssh-rs-with-web/commit/6b07815e8d546e5acbc7b07616d50233aeef637b))
+- *(deps)* Update recharts (npm) to v3.11.3 by [renovate\[bot\]](https://github.com/renovate[bot]) ([`482066a`](https://github.com/kristof-mattei/endless-ssh-rs-with-web/commit/482066af8a6759afa2605c33a8222863148345a9))
+- *(deps)* Update temporal-polyfill (npm) to v1.0.9 by [renovate\[bot\]](https://github.com/renovate[bot]) ([`3f9db65`](https://github.com/kristof-mattei/endless-ssh-rs-with-web/commit/3f9db65e79e8756f55913c3199021bff70e706fc))
+- Use never type by [Kristof Mattei](https://github.com/kristof-mattei) ([`57af215`](https://github.com/kristof-mattei/endless-ssh-rs-with-web/commit/57af215746427b351d9f4a70ad6f014ce3a36fac))
+
+### ⚙️ Miscellaneous Tasks
+
+- Annotate return types of `generateBundle` and `transformIndexHtml` by [Kristof Mattei](https://github.com/kristof-mattei) ([`781e0b9`](https://github.com/kristof-mattei/endless-ssh-rs-with-web/commit/781e0b9dabfb8ab81616b1029776d9e1c0dc8535))
+- Lock actions by [Kristof Mattei](https://github.com/kristof-mattei) ([`c1b5320`](https://github.com/kristof-mattei/endless-ssh-rs-with-web/commit/c1b53203d6d5f90e004b49b5172f674409d0b7f0))
+- Reword the `artipacked` ignore and zizmor token comments by [Kristof Mattei](https://github.com/kristof-mattei) ([`23ec59d`](https://github.com/kristof-mattei/endless-ssh-rs-with-web/commit/23ec59d54df5c7b9ff49dd4f4233803427b94d71))
 ## [1.2.8](https://github.com/kristof-mattei/endless-ssh-rs-with-web/compare/v1.2.7..v1.2.8) - 2026-11-17
 
 ### 🐛 Bug Fixes
