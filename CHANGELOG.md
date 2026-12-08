@@ -1,4 +1,12 @@
 <!-- header goes here -->
+## [1.2.10](https://github.com/kristof-mattei/endless-ssh-rs-with-web/compare/v1.2.9..v1.2.10) - 2026-12-08
+
+### 🐛 Bug Fixes
+
+- *(deps)* Update rust crate http to v1.6.0 by [renovate\[bot\]](https://github.com/renovate[bot]) ([`f6bd931`](https://github.com/kristof-mattei/endless-ssh-rs-with-web/commit/f6bd9317964d03eb71dad049dabfbdceadc609a6))
+- *(deps)* Update rust crate jiff to v1.1.0 by [renovate\[bot\]](https://github.com/renovate[bot]) ([`6d5655b`](https://github.com/kristof-mattei/endless-ssh-rs-with-web/commit/6d5655bbc39f73ab988d72d4e0cdced2f15a9bb2))
+- *(deps)* Update maplibre-gl (npm) to v6.21.0 by [renovate\[bot\]](https://github.com/renovate[bot]) ([`bca55a9`](https://github.com/kristof-mattei/endless-ssh-rs-with-web/commit/bca55a93cc6012f63703d8df54073913e42ca8f1))
+- *(deps)* Update rust crate serde_json to v1.0.157 by [renovate\[bot\]](https://github.com/renovate[bot]) ([`6ed1b41`](https://github.com/kristof-mattei/endless-ssh-rs-with-web/commit/6ed1b41eb1c06952a1158a17eed6c9e82bc8f49e))
 ## [1.2.9](https://github.com/kristof-mattei/endless-ssh-rs-with-web/compare/v1.2.8..v1.2.9) - 2026-12-02
 
 ### 🐛 Bug Fixes
