@@ -2,6 +2,6 @@ allowBuilds:
   maplibre-gl: false
 catalogs:
   default:
-    vite: "8.4.1"
+    vite: "8.4.2"
 overrides:
   "@codecov/vite-plugin>vite": "catalog:default"
