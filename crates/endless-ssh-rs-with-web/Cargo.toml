@@ -37,7 +37,7 @@ jiff-sqlx = { version = "=1.0.0", features = ["postgres"] }
 libc = "=0.2.191"
 maxminddb = { version = "=0.33.0", features = ["mmap"] }
 memmap2 = "=0.9.12"
-mimalloc = "=0.1.52"
+mimalloc3 = "=0.1.62"
 rand = "=0.10.5"
 reqwest = { version = "=0.13.5", default-features = false, features = [
     "gzip",
