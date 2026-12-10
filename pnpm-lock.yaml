@@ -307,8 +307,8 @@ importers:
         specifier: 4.3.5
         version: 4.3.5
       tar:
-        specifier: 8.1.5
-        version: 8.1.5
+        specifier: 8.1.6
+        version: 8.1.6
       typescript:
         specifier: 6.0.3
         version: 6.0.3
@@ -3130,8 +3130,8 @@ packages:
     resolution: {integrity: sha512-NHFiWnAbMJxNNpBwiO7jJVGDuqMxT9/oV8v57RR+fgBQShkJil5inGD8/xWy0hjLyHQyX1tu27QANhlz3KBqCg==}
     engines: {node: '>=6'}
 
-  tar@8.1.5:
-    resolution: {integrity: sha512-59kJNNa8gqGzB/R+qFijxZx6HY0ItDoEutkEG9BY00b4vbJ9F3QdP4jLg9LkP6sG0fPSBL9wVSCrEhFRHEbjaA==}
+  tar@8.1.6:
+    resolution: {integrity: sha512-OVLuLW96E2xmF6Ch6ej2wp8l0weK3i/fqilEyzsk59B3lCIOEXo4UvM4nTJ/Im2n9f+7MnJTzDY3BItdNkt/+Q==}
     engines: {node: '>=22'}
 
   temporal-polyfill@1.0.9:
@@ -6027,7 +6027,7 @@ snapshots:
 
   tapable@2.3.4: {}
 
-  tar@8.1.5: {}
+  tar@8.1.6: {}
 
   temporal-polyfill@1.0.9:
     dependencies:
