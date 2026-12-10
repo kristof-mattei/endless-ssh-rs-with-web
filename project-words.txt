@@ -137,3 +137,4 @@ vite
 vitest
 wakeup
 zizmor
+zizmor's
