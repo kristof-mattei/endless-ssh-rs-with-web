@@ -9,7 +9,7 @@ repository:
 
   # When `name` differs from the current name, the sync renames the repository.
   # name: repo-name
-  # description: description of repo
+  description: An SSH honeypot that traps scanners by slowly, but endlessly feeding them random data.
   # homepage: https://example.github.io/
   # Takes one comma-separated string, not a list.
   # topics: github, probot
