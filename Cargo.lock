@@ -3614,9 +3614,9 @@ checksum = "121c2a6cda46980bb0fcd1647ffaf6cd3fc79a013de288782836f6df9c48780e"
 
 [[package]]
 name = "tower-proxy"
-version = "0.11.0"
+version = "0.11.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7700f10542f8e80e6493a09e72da8869007e98615c917158138502aa1007bb15"
+checksum = "258fd63ab4368f91f5eb16c5b1907c2db66280c4418950515ff6d9968d5a3406"
 dependencies = [
  "axum",
  "http",
