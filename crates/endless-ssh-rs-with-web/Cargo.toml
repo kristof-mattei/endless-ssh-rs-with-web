@@ -67,7 +67,7 @@ tower-http = { version = "=0.7.1", features = [
     "set-header",
     "trace",
 ] }
-tower-proxy = { version = "=0.11.0", features = ["axum"] }
+tower-proxy = { version = "=0.11.2", features = ["axum"] }
 tracing = "=0.1.45"
 tracing-error = "=0.2.1"
 tracing-subscriber = { version = "=0.3.24", features = [
