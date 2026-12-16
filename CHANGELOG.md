@@ -1,4 +1,20 @@
 <!-- header goes here -->
+## [1.2.12](https://github.com/kristof-mattei/endless-ssh-rs-with-web/compare/v1.2.11..v1.2.12) - 2026-12-16
+
+### 🐛 Bug Fixes
+
+- *(deps)* Update rust crate tokio to v1.54.2 by [renovate\[bot\]](https://github.com/renovate[bot]) in [#4052](https://github.com/kristof-mattei/endless-ssh-rs-with-web/pull/4052) ([`909724a`](https://github.com/kristof-mattei/endless-ssh-rs-with-web/commit/909724ac821dc9a106634768af1cb19975b94294))
+- *(deps)* Update maplibre-gl (npm) to v6.22.0 by [renovate\[bot\]](https://github.com/renovate[bot]) in [#4055](https://github.com/kristof-mattei/endless-ssh-rs-with-web/pull/4055) ([`4ee58ed`](https://github.com/kristof-mattei/endless-ssh-rs-with-web/commit/4ee58edd63b913a902e584e9207077a77e0b2702))
+- *(deps)* Update rust crate maxminddb to v0.34.0 by [renovate\[bot\]](https://github.com/renovate[bot]) in [#4061](https://github.com/kristof-mattei/endless-ssh-rs-with-web/pull/4061) ([`95fef5d`](https://github.com/kristof-mattei/endless-ssh-rs-with-web/commit/95fef5d929b6043e2f6a9f7310046e327ec7e9fe))
+- *(deps)* Update rust crate tar to v0.4.47 by [renovate\[bot\]](https://github.com/renovate[bot]) in [#4064](https://github.com/kristof-mattei/endless-ssh-rs-with-web/pull/4064) ([`d6f2071`](https://github.com/kristof-mattei/endless-ssh-rs-with-web/commit/d6f2071a7ce41a6cdcd2b7c2622c335112e1b371))
+- *(deps)* Update tokio-tracing monorepo by [renovate\[bot\]](https://github.com/renovate[bot]) in [#4065](https://github.com/kristof-mattei/endless-ssh-rs-with-web/pull/4065) ([`bd60083`](https://github.com/kristof-mattei/endless-ssh-rs-with-web/commit/bd600837dbc8433809271207f9a4bfa5903693ce))
+- *(deps)* Update rust crate tower-proxy to v0.11.2 by [renovate\[bot\]](https://github.com/renovate[bot]) in [#4074](https://github.com/kristof-mattei/endless-ssh-rs-with-web/pull/4074) ([`2e469d1`](https://github.com/kristof-mattei/endless-ssh-rs-with-web/commit/2e469d1f8fa65460fca23fb1bb3a42d8023f236f))
+- Await holding invalid tracing types by [Kristof Mattei](https://github.com/kristof-mattei) in [#4071](https://github.com/kristof-mattei/endless-ssh-rs-with-web/pull/4071) ([`9117bbc`](https://github.com/kristof-mattei/endless-ssh-rs-with-web/commit/9117bbc5dd38f6a5fedb71d8cef033dd3aad7cc3))
+
+### ⚙️ Miscellaneous Tasks
+
+- Set description by [Kristof Mattei](https://github.com/kristof-mattei) in [#4058](https://github.com/kristof-mattei/endless-ssh-rs-with-web/pull/4058) ([`cc3e440`](https://github.com/kristof-mattei/endless-ssh-rs-with-web/commit/cc3e440774e75991c2bcfb88542bca3d3e7b47de))
+- Replace "hold" with "contain" in the workflow comments by [Kristof Mattei](https://github.com/kristof-mattei) in [#4073](https://github.com/kristof-mattei/endless-ssh-rs-with-web/pull/4073) ([`d255ec6`](https://github.com/kristof-mattei/endless-ssh-rs-with-web/commit/d255ec67af6e62c325332945f8bf755da4f6a469))
 ## [1.2.11](https://github.com/kristof-mattei/endless-ssh-rs-with-web/compare/v1.2.10..v1.2.11) - 2026-12-10
 
 ### 🐛 Bug Fixes
