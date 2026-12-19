@@ -70,7 +70,6 @@ oneshot
 oras
 ossdata
 pathbuf
-pgadmin
 pgsql
 pkgs
 pointee
@@ -100,8 +99,6 @@ sigaction
 sigemptyset
 signum
 sigset
-skopeo
-skopeo's
 slurpfile
 socketioxide
 socklen
@@ -116,7 +113,6 @@ targetplatformdash
 tarpit
 telem
 tera
-timescaledb
 timespec
 timestamptz
 topo
@@ -125,11 +121,11 @@ trixie
 trunc
 tsgolint
 twemoji
+typescriptteam
 uninit
 uninlined
 uninspectable
 unseparated
-unstub
 uppercases
 usernamehw
 vadimcn
