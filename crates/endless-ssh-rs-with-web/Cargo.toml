@@ -34,7 +34,7 @@ jiff = { version = "=1.1.1", default-features = false, features = [
     "std",
 ] }
 jiff-sqlx = { version = "=1.0.0", features = ["postgres"] }
-libc = "=0.2.191"
+libc = "=0.2.192"
 maxminddb = { version = "=0.34.0", features = ["mmap"] }
 memmap2 = "=0.9.12"
 mimalloc3 = "=0.1.62"
