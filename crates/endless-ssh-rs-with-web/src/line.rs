@@ -49,8 +49,8 @@ fn randline_from(mut rng: impl GetRandom, max_length: usize) -> Box<[u8]> {
     let (line, crlf) = buffer.split_at_mut(length - 2);
 
     for c in line {
-        // ASCII 32 .. (including) ASCII 126
-        c.write(rng.gen_range(32..=126));
+        // printable ASCII
+        c.write(rng.gen_range(b' '..=b'~'));
     }
 
     crlf.write_copy_of_slice(b"\r\n");
