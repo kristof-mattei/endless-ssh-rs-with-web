@@ -78,7 +78,6 @@ url = { version = "=2.5.9", features = ["serde"] }
 uuid = { version = "=1.29.3", features = ["v7"] }
 
 [dev-dependencies]
-mockall = "=0.15.0"
 pretty_assertions = { version = "=1.4.1", features = ["unstable"] }
 tower = { version = "=0.5.3", features = ["util"] }
 ts-rs = { version = "=12.0.1", features = ["format"] }
