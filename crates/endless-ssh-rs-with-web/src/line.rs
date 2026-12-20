@@ -68,88 +68,61 @@ fn randline_from(mut rng: impl GetRandom, max_length: usize) -> Vec<u8> {
 mod tests {
     use std::ops::RangeInclusive;
 
+    use mockall::predicate;
     use pretty_assertions::assert_eq;
 
     use crate::line::get_random::MockGetRandom;
     use crate::line::randline_from;
 
-    #[test]
-    fn randline() {
-        let mut mock_rng = MockGetRandom::new();
+    const MAX_LENGTH: usize = 50;
 
-        // set random length to requested maximum length
-        mock_rng
-            .expect_gen_range::<usize, RangeInclusive<usize>>()
-            .returning(|x| *x.end());
+    fn mock_rng(bytes: &'static [u8]) -> MockGetRandom {
+        let mut rng = MockGetRandom::new();
 
-        // every byte will be 97, or 'a'
-        mock_rng
-            .expect_gen_range::<u8, RangeInclusive<u8>>()
-            .return_const(b'a');
+        rng.expect_gen_range::<usize, RangeInclusive<usize>>()
+            .with(predicate::eq(3..=MAX_LENGTH))
+            .times(1)
+            .return_const(bytes.len() + b"\r\n".len());
 
-        let max_length = 50;
-        let randline = randline_from(mock_rng, max_length);
+        let mut random_bytes = bytes.iter().copied();
 
-        assert_eq!(randline.len(), max_length);
+        rng.expect_gen_range::<u8, RangeInclusive<u8>>()
+            .with(predicate::eq(b' '..=b'~'))
+            .times(bytes.len())
+            .returning(move |_| random_bytes.next().expect("`times` limits the calls"));
 
-        assert_eq!(randline[..(max_length - 2)], vec![b'a'; max_length - 2]);
+        rng
     }
 
     #[test]
-    fn randline_carriage_return_line_feed() {
-        let mut context = MockGetRandom::new();
-
-        // set random length to requested maximum length
-        context
-            .expect_gen_range::<usize, RangeInclusive<usize>>()
-            .returning(|x| *x.end());
-
-        context
-            .expect_gen_range::<u8, RangeInclusive<u8>>()
-            .return_const(b'a');
-
-        let max_length = 50;
-        let randline = randline_from(context, max_length);
-
-        assert_eq!(randline.len(), max_length);
-
-        assert_eq!(randline[(max_length - 2)..], [b'\r', b'\n']);
+    fn randline_from_ends_with_crlf() {
+        assert_eq!(randline_from(mock_rng(b"a"), MAX_LENGTH), b"a\r\n");
+        assert_eq!(
+            randline_from(mock_rng(b"abcdef"), MAX_LENGTH),
+            b"abcdef\r\n"
+        );
     }
 
     #[test]
-    fn randline_no_ssh_prefix() {
-        let mut context = MockGetRandom::new();
+    fn randline_from_fills_line_of_maximum_length() {
+        const BYTES: [u8; MAX_LENGTH - 2] = [b'a'; MAX_LENGTH - 2];
 
-        // set random length to requested maximum length
-        context
-            .expect_gen_range::<usize, RangeInclusive<usize>>()
-            .returning(|x| *x.end());
+        let line = randline_from(mock_rng(&BYTES), MAX_LENGTH);
 
-        let fake_randoms = *b"SSH-";
+        assert_eq!(line, [BYTES.as_slice(), b"\r\n"].concat());
+    }
 
-        context
-            .expect_gen_range::<u8, RangeInclusive<u8>>()
-            .times(1)
-            .return_const(fake_randoms[0]);
-        context
-            .expect_gen_range::<u8, RangeInclusive<u8>>()
-            .times(1)
-            .return_const(fake_randoms[1]);
-        context
-            .expect_gen_range::<u8, RangeInclusive<u8>>()
-            .times(1)
-            .return_const(fake_randoms[2]);
-        context
-            .expect_gen_range::<u8, RangeInclusive<u8>>()
-            .times(1)
-            .return_const(fake_randoms[3]);
+    #[test]
+    fn randline_from_replaces_ssh_prefix() {
+        assert_eq!(randline_from(mock_rng(b"SSH-"), MAX_LENGTH), b"XSH-\r\n");
+        assert_eq!(
+            randline_from(mock_rng(b"SSH-2.0"), MAX_LENGTH),
+            b"XSH-2.0\r\n"
+        );
+    }
 
-        let max_length = 6;
-        let randline = randline_from(context, max_length);
-
-        assert_eq!(randline.len(), max_length);
-
-        let xsh = *b"XSH-";
-        assert_eq!(randline[..xsh.len()], xsh);
+    #[test]
+    fn randline_from_keeps_ssh_without_dash() {
+        assert_eq!(randline_from(mock_rng(b"SSH"), MAX_LENGTH), b"SSH\r\n");
     }
 }
