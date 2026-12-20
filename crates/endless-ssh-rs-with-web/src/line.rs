@@ -32,11 +32,11 @@ impl GetRandom for GenRange<ThreadRng> {
     }
 }
 
-pub(crate) fn randline(max_length: usize) -> Vec<u8> {
+pub(crate) fn randline(max_length: usize) -> Box<[u8]> {
     randline_from(GenRange { rng: ::rand::rng() }, max_length)
 }
 
-fn randline_from(mut rng: impl GetRandom, max_length: usize) -> Vec<u8> {
+fn randline_from(mut rng: impl GetRandom, max_length: usize) -> Box<[u8]> {
     // original did 3 + rand(s) % (maxlen - 2)
     // so if rand(s) was 47, maxlen 50, the outcome is 3 + (47 % 48)
     // we have a length of 50
@@ -44,17 +44,19 @@ fn randline_from(mut rng: impl GetRandom, max_length: usize) -> Vec<u8> {
     // at least one printable byte before the CRLF
     let length = rng.gen_range(3..=max_length);
 
-    let mut buffer = vec![0_u8; length];
+    let mut buffer = Box::<[u8]>::new_uninit_slice(length);
 
-    for c in buffer.iter_mut().take(length - 2) {
-        // ASCII 32 .. (including) ASCII 126
-        *c = rng.gen_range(32..=126);
+    let (line, crlf) = buffer.split_at_mut(length - 2);
+
+    for c in line {
+        // printable ASCII
+        c.write(rng.gen_range(b' '..=b'~'));
     }
 
-    buffer
-        .get_mut(length - 2..length)
-        .expect("minimum length is 3")
-        .copy_from_slice(&[13_u8, 10]);
+    crlf.write_copy_of_slice(b"\r\n");
+
+    // SAFETY: `line` and `crlf` are the full buffer, and both are initialized
+    let mut buffer = unsafe { buffer.assume_init() };
 
     // ensure start doesn't begin with "SSH-"
     if buffer.starts_with(b"SSH-") {
@@ -96,9 +98,9 @@ mod tests {
 
     #[test]
     fn randline_from_ends_with_crlf() {
-        assert_eq!(randline_from(mock_rng(b"a"), MAX_LENGTH), b"a\r\n");
+        assert_eq!(randline_from(mock_rng(b"a"), MAX_LENGTH).as_ref(), b"a\r\n");
         assert_eq!(
-            randline_from(mock_rng(b"abcdef"), MAX_LENGTH),
+            randline_from(mock_rng(b"abcdef"), MAX_LENGTH).as_ref(),
             b"abcdef\r\n"
         );
     }
@@ -109,20 +111,26 @@ mod tests {
 
         let line = randline_from(mock_rng(&BYTES), MAX_LENGTH);
 
-        assert_eq!(line, [BYTES.as_slice(), b"\r\n"].concat());
+        assert_eq!(line.as_ref(), [BYTES.as_slice(), b"\r\n"].concat());
     }
 
     #[test]
     fn randline_from_replaces_ssh_prefix() {
-        assert_eq!(randline_from(mock_rng(b"SSH-"), MAX_LENGTH), b"XSH-\r\n");
         assert_eq!(
-            randline_from(mock_rng(b"SSH-2.0"), MAX_LENGTH),
+            randline_from(mock_rng(b"SSH-"), MAX_LENGTH).as_ref(),
+            b"XSH-\r\n"
+        );
+        assert_eq!(
+            randline_from(mock_rng(b"SSH-2.0"), MAX_LENGTH).as_ref(),
             b"XSH-2.0\r\n"
         );
     }
 
     #[test]
     fn randline_from_keeps_ssh_without_dash() {
-        assert_eq!(randline_from(mock_rng(b"SSH"), MAX_LENGTH), b"SSH\r\n");
+        assert_eq!(
+            randline_from(mock_rng(b"SSH"), MAX_LENGTH).as_ref(),
+            b"SSH\r\n"
+        );
     }
 }

@@ -10,7 +10,7 @@ where
 {
     let bytes = randline(max_length);
 
-    match target.write_all(bytes.as_slice()).await {
+    match target.write_all(&bytes).await {
         Ok(()) => {
             event!(
                 Level::TRACE,
