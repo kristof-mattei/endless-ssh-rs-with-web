@@ -32,27 +32,27 @@ impl GetRandom for GenRange<ThreadRng> {
     }
 }
 
-pub(crate) fn randline(maxlen: usize) -> Vec<u8> {
-    randline_from(GenRange { rng: ::rand::rng() }, maxlen)
+pub(crate) fn randline(max_length: usize) -> Vec<u8> {
+    randline_from(GenRange { rng: ::rand::rng() }, max_length)
 }
 
-fn randline_from(mut rng: impl GetRandom, maxlen: usize) -> Vec<u8> {
+fn randline_from(mut rng: impl GetRandom, max_length: usize) -> Vec<u8> {
     // original did 3 + rand(s) % (maxlen - 2)
     // so if rand(s) was 47, maxlen 50, the outcome is 3 + (47 % 48)
     // we have a length of 50
     // with a range we don't need to do - 2
     // at least one printable byte before the CRLF
-    let len = rng.gen_range(3..=maxlen);
+    let length = rng.gen_range(3..=max_length);
 
-    let mut buffer = vec![0_u8; len];
+    let mut buffer = vec![0_u8; length];
 
-    for l in buffer.iter_mut().take(len - 2) {
+    for c in buffer.iter_mut().take(length - 2) {
         // ASCII 32 .. (including) ASCII 126
-        *l = rng.gen_range(32..=126);
+        *c = rng.gen_range(32..=126);
     }
 
     buffer
-        .get_mut(len - 2..len)
+        .get_mut(length - 2..length)
         .expect("minimum length is 3")
         .copy_from_slice(&[13_u8, 10]);
 
@@ -87,60 +87,67 @@ mod tests {
             .expect_gen_range::<u8, RangeInclusive<u8>>()
             .return_const(b'a');
 
-        let max_len = 50;
-        let randline = randline_from(mock_rng, max_len);
+        let max_length = 50;
+        let randline = randline_from(mock_rng, max_length);
 
-        assert_eq!(randline.len(), max_len);
+        assert_eq!(randline.len(), max_length);
 
-        assert_eq!(randline[..(max_len - 2)], vec![b'a'; max_len - 2]);
+        assert_eq!(randline[..(max_length - 2)], vec![b'a'; max_length - 2]);
     }
 
     #[test]
     fn randline_carriage_return_line_feed() {
-        let mut ctx = MockGetRandom::new();
+        let mut context = MockGetRandom::new();
 
         // set random length to requested maximum length
-        ctx.expect_gen_range::<usize, RangeInclusive<usize>>()
+        context
+            .expect_gen_range::<usize, RangeInclusive<usize>>()
             .returning(|x| *x.end());
 
-        ctx.expect_gen_range::<u8, RangeInclusive<u8>>()
+        context
+            .expect_gen_range::<u8, RangeInclusive<u8>>()
             .return_const(b'a');
 
-        let max_len = 50;
-        let randline = randline_from(ctx, max_len);
+        let max_length = 50;
+        let randline = randline_from(context, max_length);
 
-        assert_eq!(randline.len(), max_len);
+        assert_eq!(randline.len(), max_length);
 
-        assert_eq!(randline[(max_len - 2)..], [b'\r', b'\n']);
+        assert_eq!(randline[(max_length - 2)..], [b'\r', b'\n']);
     }
 
     #[test]
     fn randline_no_ssh_prefix() {
-        let mut ctx = MockGetRandom::new();
+        let mut context = MockGetRandom::new();
 
         // set random length to requested maximum length
-        ctx.expect_gen_range::<usize, RangeInclusive<usize>>()
+        context
+            .expect_gen_range::<usize, RangeInclusive<usize>>()
             .returning(|x| *x.end());
 
         let fake_randoms = *b"SSH-";
 
-        ctx.expect_gen_range::<u8, RangeInclusive<u8>>()
+        context
+            .expect_gen_range::<u8, RangeInclusive<u8>>()
             .times(1)
             .return_const(fake_randoms[0]);
-        ctx.expect_gen_range::<u8, RangeInclusive<u8>>()
+        context
+            .expect_gen_range::<u8, RangeInclusive<u8>>()
             .times(1)
             .return_const(fake_randoms[1]);
-        ctx.expect_gen_range::<u8, RangeInclusive<u8>>()
+        context
+            .expect_gen_range::<u8, RangeInclusive<u8>>()
             .times(1)
             .return_const(fake_randoms[2]);
-        ctx.expect_gen_range::<u8, RangeInclusive<u8>>()
+        context
+            .expect_gen_range::<u8, RangeInclusive<u8>>()
             .times(1)
             .return_const(fake_randoms[3]);
 
-        let max_len = 6;
-        let randline = randline_from(ctx, max_len);
+        let max_length = 6;
+        let randline = randline_from(context, max_length);
 
-        assert_eq!(randline.len(), max_len);
+        assert_eq!(randline.len(), max_length);
 
         let xsh = *b"XSH-";
         assert_eq!(randline[..xsh.len()], xsh);
