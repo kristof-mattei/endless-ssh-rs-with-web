@@ -417,7 +417,7 @@ async fn download_database(license_key: &str, output: PathBuf) -> Result<(), eyr
     tokio::task::spawn_blocking(move || {
         use flate2::read::GzDecoder;
 
-        let decoder = GzDecoder::new(bytes.as_ref());
+        let decoder = GzDecoder::new(&*bytes);
         let mut archive = tar::Archive::new(decoder);
 
         for entry in archive

@@ -98,9 +98,9 @@ mod tests {
 
     #[test]
     fn randline_from_ends_with_crlf() {
-        assert_eq!(randline_from(mock_rng(b"a"), MAX_LENGTH).as_ref(), b"a\r\n");
+        assert_eq!(&*randline_from(mock_rng(b"a"), MAX_LENGTH), b"a\r\n");
         assert_eq!(
-            randline_from(mock_rng(b"abcdef"), MAX_LENGTH).as_ref(),
+            &*randline_from(mock_rng(b"abcdef"), MAX_LENGTH),
             b"abcdef\r\n"
         );
     }
@@ -111,26 +111,20 @@ mod tests {
 
         let line = randline_from(mock_rng(&BYTES), MAX_LENGTH);
 
-        assert_eq!(line.as_ref(), [BYTES.as_slice(), b"\r\n"].concat());
+        assert_eq!(&*line, [BYTES.as_slice(), b"\r\n"].concat());
     }
 
     #[test]
     fn randline_from_replaces_ssh_prefix() {
+        assert_eq!(&*randline_from(mock_rng(b"SSH-"), MAX_LENGTH), b"XSH-\r\n");
         assert_eq!(
-            randline_from(mock_rng(b"SSH-"), MAX_LENGTH).as_ref(),
-            b"XSH-\r\n"
-        );
-        assert_eq!(
-            randline_from(mock_rng(b"SSH-2.0"), MAX_LENGTH).as_ref(),
+            &*randline_from(mock_rng(b"SSH-2.0"), MAX_LENGTH),
             b"XSH-2.0\r\n"
         );
     }
 
     #[test]
     fn randline_from_keeps_ssh_without_dash() {
-        assert_eq!(
-            randline_from(mock_rng(b"SSH"), MAX_LENGTH).as_ref(),
-            b"SSH\r\n"
-        );
+        assert_eq!(&*randline_from(mock_rng(b"SSH"), MAX_LENGTH), b"SSH\r\n");
     }
 }
