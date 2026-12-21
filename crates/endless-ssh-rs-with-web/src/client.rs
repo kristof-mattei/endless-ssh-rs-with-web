@@ -315,7 +315,8 @@ mod tests {
 
     use super::make_disconnect_epoll;
 
-    #[tokio::test]
+    #[cfg_attr(not(miri), tokio::test)]
+    #[cfg_attr(miri, expect(unused, reason = "This test doesn't work with Miri"))]
     async fn make_disconnect_epoll_ignores_received_data() {
         let (local, mut peer) = UnixStream::pair().unwrap();
 
@@ -328,7 +329,8 @@ mod tests {
             .expect_err("received data made the disconnect epoll fd readable");
     }
 
-    #[tokio::test]
+    #[cfg_attr(not(miri), tokio::test)]
+    #[cfg_attr(miri, expect(unused, reason = "This test doesn't work with Miri"))]
     async fn make_disconnect_epoll_wakes_on_peer_close() {
         let (local, peer) = UnixStream::pair().unwrap();
 
@@ -342,7 +344,8 @@ mod tests {
             .unwrap();
     }
 
-    #[tokio::test]
+    #[cfg_attr(not(miri), tokio::test)]
+    #[cfg_attr(miri, expect(unused, reason = "This test doesn't work with Miri"))]
     async fn make_disconnect_epoll_wakes_on_peer_write_shutdown() {
         let (local, peer) = UnixStream::pair().unwrap();
 
