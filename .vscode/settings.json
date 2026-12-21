@@ -61,6 +61,7 @@
         "process handle SIGTERM --stop false --pass true --notify false"
     ],
     "lldb.launch.terminal": "integrated",
+    "rust-analyzer.cargo.cfgs": ["-miri"],
     "rust-analyzer.cargo.extraEnv": {
         // "RUSTC_BOOTSTRAP": "1"
     },

@@ -7,6 +7,7 @@ basemap
 bkeepers
 bpchar
 buildcache
+cfgs
 cinstrument
 cliffignore
 cloexec
@@ -57,6 +58,7 @@ maxmind
 maxminddb
 mimalloc
 miri
+miriflags
 mkhl
 mmap
 mmdb
@@ -71,6 +73,7 @@ oras
 ossdata
 pathbuf
 pgsql
+pguser
 pkgs
 pointee
 postprocessors
@@ -134,3 +137,4 @@ vitest
 wakeup
 zizmor
 zizmor's
+zmiri

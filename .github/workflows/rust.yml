@@ -241,6 +241,144 @@ jobs:
           # the test report's check run can appear in any workflow's section on GitHub, so it cannot gate All Done, this step fails the job instead
           exit 1
 
+  cargo-test-and-report-miri:
+    name: Cargo test (and report) with miri (${{ matrix.partition }}/${{ strategy.job-total }})
+    strategy:
+      fail-fast: false
+      matrix:
+        partition: [1, 2, 3, 4]
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+      id-token: write # codecov-action authenticates over OIDC
+    env:
+      # most features don't work with miri
+      CARGO_FEATURES: ""
+      # sccache is not installed in this job; cargo-miri does not support wrappers anyway
+      RUSTC_WRAPPER: ""
+      # must match `matchStrings` in `renovate.json`
+      TOOLCHAIN: "nightly-2026-12-21"
+    steps:
+      - *checkout
+
+      - parallel:
+          - *set_up_mold
+
+          - name: Set up toolchain
+            shell: bash
+            run: |
+              rm "${HOME}/.cargo/bin/cargo-fmt"
+              rm "${HOME}/.cargo/bin/rust-analyzer"
+              rm "${HOME}/.cargo/bin/rustfmt"
+
+              rustup self update
+              rustup update
+              rustup toolchain install "${TOOLCHAIN}"
+              rustup show
+
+              cargo --version
+
+      - name: Install miri & rust-src
+        shell: bash
+        run: |
+          rustup component add --toolchain "${TOOLCHAIN}" miri rust-src
+
+          # restore symlinks
+          rustup update
+
+      - name: Install nextest, custom test runner, with native support for junit
+        uses: taiki-e/install-action@v2.91.5
+        with:
+          tool: cargo-nextest
+
+      - name: Run nextest with miri
+        shell: bash
+        id: tests
+        env:
+          CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUSTFLAGS: "${{ env.CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUSTFLAGS }} --allow=warnings"
+          MIRIFLAGS: "-Zmiri-backtrace=full -Zmiri-disable-isolation -Zmiri-strict-provenance -Zmiri-symbolic-alignment-check"
+          PARTITION: slice:${{ matrix.partition }}/${{ strategy.job-total }}
+          # without `PGUSER`, `PgConnectOptions` uses `whoami` for the user, and Miri cannot run `whoami`
+          PGUSER: miri
+        run: |
+          # shellcheck disable=SC2086 # CARGO_FEATURES can hold more than one flag
+          cargo "+${TOOLCHAIN}" miri nextest run --profile ci --no-fail-fast --partition "${PARTITION}" ${CARGO_FEATURES} --all-targets --workspace
+        continue-on-error: true
+
+      - name: Record Rust version
+        shell: bash
+        run: |
+          echo "RUST=$(rustup run "${TOOLCHAIN}" rustc --version)" >> "$GITHUB_ENV"
+
+      - parallel:
+          - name: Upload test results
+            if: |
+              github.event_name != 'pull_request' ||
+              github.event.pull_request.head.repo.full_name == github.repository
+            uses: actions/upload-artifact@v7.0.2
+            with:
+              if-no-files-found: error
+              name: miri-test-results-${{ matrix.partition }}
+              path: reports/results.xml
+              retention-days: 1
+
+          - name: Upload test results (to Codecov.io)
+            if: |
+              github.event_name != 'pull_request' ||
+              github.event.pull_request.head.repo.full_name == github.repository
+            uses: codecov/codecov-action@v7.1.1
+            with:
+              disable_search: true
+              disable_telem: true
+              env_vars: RUNNER_OS,RUST
+              fail_ci_if_error: true
+              flags: tests-with-miri
+              files: reports/results.xml
+              name: test-results
+              plugins: noop
+              report_type: "test_results"
+              use_oidc: true
+
+      - name: Fail if tests failed
+        shell: bash
+        if: |
+          steps.tests.outcome != 'success'
+        run: |
+          # the test report's check run can appear in any workflow's section on GitHub, so it cannot gate All Done, this step fails the job instead
+          exit 1
+
+  publish-miri-test-results:
+    name: Publish test results for Rust with Miri
+    runs-on: ubuntu-26.04
+    permissions:
+      checks: write # publish-unit-test-result-action creates a check run
+      contents: read
+      issues: read # publish-unit-test-result-action fails in private repos without this
+      pull-requests: write # publish-unit-test-result-action comments the test summary
+    needs:
+      - cargo-test-and-report-miri
+    # fork PRs run with a read-only token, which cannot create check runs or PR comments
+    if: |
+      !cancelled() &&
+      (
+        github.event_name != 'pull_request' ||
+        github.event.pull_request.head.repo.full_name == github.repository
+      )
+    steps:
+      - name: Download test results
+        uses: actions/download-artifact@v8.0.2
+        with:
+          path: reports/
+          pattern: miri-test-results-*
+
+      - name: Publish test results
+        uses: EnricoMi/publish-unit-test-result-action@v2.26.0
+        with:
+          check_name: Test results for Rust with Miri
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          files: |
+            reports/*/results.xml
+
   cargo-clippy-and-report:
     name: Cargo clippy (and report)
     runs-on: ubuntu-26.04
@@ -363,6 +501,8 @@ jobs:
       - cargo-semver-checks
       - cargo-semver-checks-baseline
       - cargo-test-and-report
+      - cargo-test-and-report-miri
+      - publish-miri-test-results
     if: |
       !cancelled()
     steps:
