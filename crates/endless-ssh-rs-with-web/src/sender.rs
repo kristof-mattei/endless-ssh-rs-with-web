@@ -2,14 +2,24 @@ use std::io::ErrorKind;
 
 use tracing::{Level, event};
 
-use crate::line::randline;
+use crate::line::{GetRandom, randline_from};
 
-pub(crate) async fn sendline<T>(target: &mut T, max_length: usize) -> Result<usize, ()>
+pub(crate) fn sendline<T>(
+    target: &mut T,
+    rng: impl GetRandom,
+    max_length: usize,
+) -> impl Future<Output = Result<usize, ()>>
 where
     T: tokio::io::AsyncWriteExt + Unpin + std::fmt::Debug,
 {
-    let bytes = randline(max_length);
+    // the client task in `listener.rs` must be `Send`, and a `Send` future cannot hold `ThreadRng`, so we make the line outside the future
+    write_line(target, randline_from(rng, max_length))
+}
 
+async fn write_line<T>(target: &mut T, bytes: Box<[u8]>) -> Result<usize, ()>
+where
+    T: tokio::io::AsyncWriteExt + Unpin + std::fmt::Debug,
+{
     match target.write_all(&bytes).await {
         Ok(()) => {
             event!(
@@ -52,6 +62,9 @@ mod tests {
     use pretty_assertions::assert_eq;
 
     use crate::sender::sendline;
+    use crate::test_utils::mock_rng;
+
+    const MAX_LENGTH: usize = 100;
 
     #[derive(Debug)]
     struct ErrorWrite {
@@ -118,7 +131,7 @@ mod tests {
 
         tokio::pin!(ok_write);
 
-        let r = sendline(&mut ok_write, 100).await;
+        let r = sendline(&mut ok_write, mock_rng(*b"abc", MAX_LENGTH), MAX_LENGTH).await;
 
         assert_eq!(Ok(ok_write.written), r);
     }
@@ -131,7 +144,12 @@ mod tests {
 
         tokio::pin!(error_not_connected);
 
-        let r = sendline(&mut error_not_connected, 100).await;
+        let r = sendline(
+            &mut error_not_connected,
+            mock_rng(*b"abc", MAX_LENGTH),
+            MAX_LENGTH,
+        )
+        .await;
 
         assert_eq!(Err(()), r);
     }
@@ -144,7 +162,12 @@ mod tests {
 
         tokio::pin!(error_connection_reset);
 
-        let r = sendline(&mut error_connection_reset, 100).await;
+        let r = sendline(
+            &mut error_connection_reset,
+            mock_rng(*b"abc", MAX_LENGTH),
+            MAX_LENGTH,
+        )
+        .await;
 
         assert_eq!(Err(()), r);
     }
