@@ -21,17 +21,6 @@ where
 
             Ok(bytes.len())
         },
-        Err(error) if error.kind() == ErrorKind::WouldBlock => {
-            // EAGAIN, EWOULDBLOCK
-            event!(
-                Level::DEBUG,
-                ?target,
-                ?error,
-                "Couldn't send anything to client, will try later",
-            );
-
-            Ok(0)
-        },
         Err(error) => {
             if matches!(
                 error.kind(),
@@ -145,19 +134,6 @@ mod tests {
         let r = sendline(&mut error_not_connected, 100).await;
 
         assert_eq!(Err(()), r);
-    }
-
-    #[tokio::test]
-    async fn pass_would_block() {
-        let error_would_block = ErrorWrite {
-            error: ErrorKind::WouldBlock,
-        };
-
-        tokio::pin!(error_would_block);
-
-        let r = sendline(&mut error_would_block, 100).await;
-
-        assert_eq!(Ok(0), r);
     }
 
     #[tokio::test]
