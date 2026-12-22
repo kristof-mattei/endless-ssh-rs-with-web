@@ -2,7 +2,8 @@ use std::io::ErrorKind;
 
 use tracing::{Level, event};
 
-use crate::line::{GetRandom, randline_from};
+use crate::line::randline_from;
+use crate::random::GetRandom;
 
 pub(crate) fn sendline<T>(
     target: &mut T,

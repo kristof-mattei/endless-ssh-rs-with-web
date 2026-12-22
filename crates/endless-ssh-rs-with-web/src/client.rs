@@ -21,7 +21,7 @@ use crate::events::{
 };
 use crate::geoip::GeoIpReader;
 use crate::utils::serde::Timestamp;
-use crate::{line, sender};
+use crate::{random, sender};
 
 const INTERESTED_EVENTS: u32 = (libc::EPOLLRDHUP | libc::EPOLLERR | libc::EPOLLHUP).cast_unsigned();
 
@@ -178,7 +178,7 @@ async fn listen_forever(
             () = context.cancellation_token.cancelled() => {
                 break Instant::now();
             },
-            result = sender::sendline(&mut stream, line::thread_rng(), config.max_line_length.get().into()) => {
+            result = sender::sendline(&mut stream, random::thread_rng(), config.max_line_length.get().into()) => {
                 result
             },
             () = disconnected(async_epfd.as_ref(), addr) => {
