@@ -105,12 +105,7 @@ const config: OxlintConfig = defineConfig({
         "no-restricted-imports": [
             "error",
             {
-                paths: [
-                    {
-                        message: "Use the global Temporal instead.",
-                        name: "temporal-polyfill",
-                    },
-                ],
+                paths: [],
             },
         ],
         "no-shadow": "error",
