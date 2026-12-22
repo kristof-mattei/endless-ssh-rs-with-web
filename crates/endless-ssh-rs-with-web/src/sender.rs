@@ -26,7 +26,7 @@ where
             event!(
                 Level::TRACE,
                 ?target,
-                bytes_sent = ?bytes.len(),
+                line_bytes_sent = bytes.len(),
                 "Data sent",
             );
 
