@@ -9,6 +9,7 @@ mod geoip;
 mod helpers;
 mod line;
 mod listener;
+mod random;
 mod router;
 mod sender;
 mod server;
