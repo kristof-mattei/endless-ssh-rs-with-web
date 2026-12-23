@@ -97,20 +97,26 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn ok() {
+    async fn sendline_writes_all_bytes_in_partial_writes() {
+        // a maximum of 2 bytes in each poll, so one line takes more than one poll
+        const MAX_BYTES_PER_POLL: usize = 2;
+
         #[derive(Debug)]
-        struct OkWrite {
-            written: usize,
+        struct PartialWrite {
+            received: Vec<u8>,
         }
 
-        impl tokio::io::AsyncWrite for OkWrite {
+        impl tokio::io::AsyncWrite for PartialWrite {
             fn poll_write(
                 self: std::pin::Pin<&mut Self>,
                 _cx: &mut std::task::Context<'_>,
                 buf: &[u8],
             ) -> std::task::Poll<Result<usize, std::io::Error>> {
-                self.get_mut().written = buf.len();
-                std::task::Poll::Ready(Ok(buf.len()))
+                let accepted = buf.len().min(MAX_BYTES_PER_POLL);
+
+                self.get_mut().received.extend_from_slice(&buf[..accepted]);
+
+                std::task::Poll::Ready(Ok(accepted))
             }
 
             fn poll_flush(
@@ -128,13 +134,19 @@ mod tests {
             }
         }
 
-        let ok_write = OkWrite { written: 0 };
+        let mut partial_write = PartialWrite {
+            received: Vec::new(),
+        };
 
-        tokio::pin!(ok_write);
+        let r = sendline(
+            &mut partial_write,
+            mock_rng(*b"abc", MAX_LENGTH),
+            MAX_LENGTH,
+        )
+        .await;
 
-        let r = sendline(&mut ok_write, mock_rng(*b"abc", MAX_LENGTH), MAX_LENGTH).await;
-
-        assert_eq!(Ok(ok_write.written), r);
+        assert_eq!(Ok(5), r);
+        assert_eq!(b"abc\r\n".as_slice(), partial_write.received);
     }
 
     #[tokio::test]
