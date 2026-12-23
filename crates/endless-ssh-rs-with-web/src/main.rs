@@ -69,7 +69,7 @@ static GLOBAL: mimalloc3::MiMalloc = mimalloc3::MiMalloc;
 
 const SIZE_IN_BYTES: usize = 1;
 
-// under `docker stop`'s 10 second default grace period
+// less than the 10 second default grace period of `docker stop`
 const DRAIN_BUDGET: Duration = Duration::from_secs(8);
 
 type TaskResult = Result<(), eyre::Report>;
@@ -107,7 +107,7 @@ fn init_tracing(filter: EnvFilter) -> Result<(), eyre::Report> {
 }
 
 fn main() -> Shutdown {
-    // set up .env, if it fails, user didn't provide any
+    // load `.env`, if the load fails, there is no `.env` file
     let _r = dotenv();
 
     HookBuilder::default()
@@ -171,8 +171,8 @@ fn print_header() {
     );
 }
 
-/// starts all the tasks, such as the web server, the geoip refresh, ...
-/// ensures all tasks are gracefully shutdown in case of error, `CTRL+c` or `SIGTERM`.
+/// Starts all the tasks, for example the web server and the `GeoIP` refresh.
+/// Stops all the tasks with a graceful shutdown after an error, `CTRL+c` or `SIGTERM`.
 #[expect(clippy::too_many_lines, reason = "Entrypoint")]
 async fn start_tasks(config: Config, services: Services) -> Result<!, Shutdown> {
     // when running as PID 1, a signal before this registration is discarded
@@ -219,7 +219,7 @@ async fn start_tasks(config: Config, services: Services) -> Result<!, Shutdown> 
         Ok::<_, Shutdown>((db_pool, geo_ip))
     };
 
-    // biased so that when both are ready at once, startup failure wins over signals
+    // biased: if the two futures are ready at the same time, `select!` takes a startup failure before a signal
     let (db_pool, geo_ip) = tokio::select! {
         biased;
         started = startup => started?,
@@ -298,7 +298,7 @@ async fn start_tasks(config: Config, services: Services) -> Result<!, Shutdown> 
         }));
     }
 
-    // biased so that when multiple are ready at once, task failure wins over signals
+    // biased: if more than one future is ready at the same time, `select!` takes a task failure before a signal
     let shutdown_reason = tokio::select! {
         biased;
         Some((name, result)) = tasks.next() => {

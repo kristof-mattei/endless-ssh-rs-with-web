@@ -115,7 +115,7 @@ impl GeoIpReader {
     }
 
     pub(crate) fn lookup(&self, ip: IpAddr) -> Option<GeoInfo> {
-        // this guard lives for the whole lookup, so a refresh cannot swap the database out from under it
+        // `lookup` holds this guard until it returns, so a refresh cannot replace the database during the lookup
         let reader = self.reader.load();
 
         let city: geoip2::City<'_> = reader
@@ -216,7 +216,7 @@ const INIT_ATTEMPTS: u32 = 5;
 
 const INIT_INITIAL_BACKOFF: Duration = Duration::from_secs(1);
 
-/// `MaxMind` advises checking throughout the day rather than trusting a release schedule.
+/// `MaxMind` tells users to look for updates at intervals during the day, and not to use a release schedule.
 const REFRESH_INTERVAL: Duration = Duration::from_mins(60);
 
 fn database_path() -> PathBuf {
@@ -233,7 +233,7 @@ impl GeoIpDbWrapper {
     async fn init(license_key: &str) -> Option<GeoIpDbWrapper> {
         let geo_ip_path = database_path();
 
-        // create directory structure to where we'll write the file, this doesn't fail if they already exist
+        // make the parent directories of the database file, `create_dir_all` does not fail if the directories exist
         if let Some(parent) = geo_ip_path.parent() {
             if let Err(error) = std::fs::create_dir_all(parent) {
                 let path =
