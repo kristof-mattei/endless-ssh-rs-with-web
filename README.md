@@ -21,9 +21,9 @@ The web dashboard shows:
 
 ## Requirements
 
-- Rust 1.94.0+
-- Node.js 24.14.0
-- pnpm 10.32.1
+- Rust, at the version in `rust-toolchain.toml`
+- Node.js, at the version in `engines.node` of `package.json`
+- pnpm, at the version in `packageManager` of `package.json`
 - PostgreSQL 18 + TimescaleDB
 - Docker / Docker Compose (optional, for local development)
 
