@@ -34,7 +34,7 @@ pub(crate) struct Cli {
         long,
         env,
         default_value_t = DEFAULT_MAX_LINE_LENGTH,
-        help = "Maximum banner line length (3-255)",
+        help = "Maximum banner line length in bytes, CRLF included (3-255)",
         value_parser = value_parser!(u8).range(3..=255).try_map(NonZeroU8::try_from)
     )]
     max_line_length: NonZeroU8,
