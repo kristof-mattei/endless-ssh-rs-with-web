@@ -56,7 +56,7 @@ A flag overrides its environment variable.
 | Flag                      | Environment variable  | Default                              | Description                                                          |
 | ------------------------- | --------------------- | ------------------------------------ | -------------------------------------------------------------------- |
 | `-d`, `--delay`           | `DELAY`               | `10s`                                | Delay between messages (`10s`, `500ms`)                              |
-| `-l`, `--max-line-length` | `MAX_LINE_LENGTH`     | `32`                                 | Max banner line length (3–255 bytes)                                 |
+| `-l`, `--max-line-length` | `MAX_LINE_LENGTH`     | `32`                                 | Maximum banner line length in bytes, CRLF included (3-255)           |
 | `-m`, `--max-clients`     | `MAX_CLIENTS`         | `64`                                 | Max concurrent connections                                           |
 | `--ssh-listen-address`    | `SSH_LISTEN_ADDRESS`  | `[::]:2223`                          | SSH honeypot listen address                                          |
 | `--http-listen-address`   | `HTTP_LISTEN_ADDRESS` | `127.0.0.1:3000`                     | HTTP listen address (dashboard and API)                              |
