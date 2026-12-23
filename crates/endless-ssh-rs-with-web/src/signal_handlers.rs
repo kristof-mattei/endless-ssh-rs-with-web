@@ -170,7 +170,7 @@ mod tests {
                     .build()
                     .unwrap();
 
-                // installs tokio's handler, the case under test
+                // installs tokio's handler, the tested case
                 runtime.block_on(async {
                     let _listener = signal(SignalKind::terminate()).unwrap();
                 });

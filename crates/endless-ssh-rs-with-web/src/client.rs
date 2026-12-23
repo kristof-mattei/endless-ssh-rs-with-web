@@ -102,7 +102,7 @@ async fn disconnected(async_epfd: Option<&AsyncFd<OwnedFd>>, addr: SocketAddr) {
             // only one event
             const EVENTS: i32 = 1;
 
-            // don't block, the fd is ready based on this future firing
+            // do not block, the fd is ready because `await_async_epfd` resolved
             const TIMEOUT: i32 = 0;
 
             libc::epoll_wait(guard.get_ref().as_raw_fd(), &raw mut ev, EVENTS, TIMEOUT)

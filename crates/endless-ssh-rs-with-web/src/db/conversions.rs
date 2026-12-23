@@ -4,8 +4,8 @@ use ipnet::{IpNet, Ipv4Net, Ipv6Net};
 use jiff::SignedDuration;
 use sqlx::postgres::types::PgInterval;
 
-/// Convert `IpAddr` to `IpNetwork` for `PostgreSQL` INET binding.
-/// Inserting an `IpAddr` works equally as well, but then we're not explicit.
+/// Converts `IpAddr` to `IpNet` for the `PostgreSQL` `INET` type.
+/// An `IpAddr` bind also gives an `INET` value. This conversion shows the prefix length in the code.
 pub(super) fn to_inet(ip: IpAddr) -> IpNet {
     match ip {
         IpAddr::V4(v4) => IpNet::V4(Ipv4Net::new(v4, 32).expect("32 is a valid IPv4 prefix")),

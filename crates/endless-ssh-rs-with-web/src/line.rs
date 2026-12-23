@@ -1,11 +1,9 @@
 use crate::random::GetRandom;
 
 pub(crate) fn randline_from(mut rng: impl GetRandom, max_length: usize) -> Box<[u8]> {
-    // original did 3 + rand(s) % (maxlen - 2)
-    // so if rand(s) was 47, maxlen 50, the outcome is 3 + (47 % 48)
-    // we have a length of 50
-    // with a range we don't need to do - 2
-    // at least one printable byte before the CRLF
+    // endless-ssh in C uses 3 + rand(s) % (maxlen - 2): for rand(s) 47 and maxlen 50, the length is 3 + (47 % 48) = 50
+    // an inclusive range gives the same lengths without the - 2
+    // the minimum of 3 is one printable byte and the CRLF
     let length = rng.gen_range(3..=max_length);
 
     let mut buffer = Box::<[u8]>::new_uninit_slice(length);
@@ -19,10 +17,10 @@ pub(crate) fn randline_from(mut rng: impl GetRandom, max_length: usize) -> Box<[
 
     crlf.write_copy_of_slice(b"\r\n");
 
-    // SAFETY: `line` and `crlf` are the full buffer, and both are initialized
+    // SAFETY: `line` and `crlf` are the full buffer, and the two slices are initialized
     let mut buffer = unsafe { buffer.assume_init() };
 
-    // ensure start doesn't begin with "SSH-"
+    // a line before the version string must not start with "SSH-" (RFC 4253, section 4.2)
     if buffer.starts_with(b"SSH-") {
         buffer[0] = b'X';
     }

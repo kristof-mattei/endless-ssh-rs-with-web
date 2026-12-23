@@ -104,7 +104,7 @@ async fn send_ready_payload(socket: &mut WebSocket) -> Result<(), ()> {
 }
 
 async fn handle_socket(mut socket: WebSocket, state: ApplicationState) -> Result<(), ()> {
-    // subscribe to the WS broadcast channel BEFORE querying the DB so we don't miss events that arrive between the query and the loop start
+    // subscribe to the WS broadcast channel BEFORE the DB queries, so `broadcast_rx` also holds the events that arrive between the queries and the start of the loop
     let mut broadcast_rx = state.ws_broadcast.subscribe();
 
     // build and send the init message, which is a snapshot of live connections
@@ -133,7 +133,7 @@ async fn handle_socket(mut socket: WebSocket, state: ApplicationState) -> Result
             }
         },
         Err(error) => {
-            // don't abort, the client can still receive live events
+            // do not abort, the client can continue to receive live events
             event!(Level::ERROR, ?error, "Failed to query connection history");
         },
     }
@@ -152,7 +152,7 @@ async fn handle_socket(mut socket: WebSocket, state: ApplicationState) -> Result
             msg = socket.recv() => {
                 match msg {
                     None | Some(Ok(Message::Close(_)) | Err(_)) => return Err(()),
-                    _ => {} // don't care for the rest
+                    _ => {} // other messages have no effect
                 }
             },
 
@@ -161,7 +161,7 @@ async fn handle_socket(mut socket: WebSocket, state: ApplicationState) -> Result
                 handle_broadcast(&mut socket, recv).await?;
             },
 
-            // browsers cannot observe protocol pings, so liveness needs an application-level message
+            // browser code cannot read protocol pings, so the heartbeat is an application-level message
             _ = heartbeat.tick() => {
                 if socket
                     .send(Message::Text(
