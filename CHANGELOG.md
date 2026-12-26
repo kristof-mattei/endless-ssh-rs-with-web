@@ -1,4 +1,49 @@
 <!-- header goes here -->
+## [1.2.13](https://github.com/kristof-mattei/endless-ssh-rs-with-web/compare/v1.2.12..v1.2.13) - 2026-12-26
+
+### 🐛 Bug Fixes
+
+- *(deps)* Update rust crate libc to v0.2.192 by [renovate\[bot\]](https://github.com/renovate[bot]) in [#4104](https://github.com/kristof-mattei/endless-ssh-rs-with-web/pull/4104) ([`77e6672`](https://github.com/kristof-mattei/endless-ssh-rs-with-web/commit/77e66721ef55e58e9b25d67e3555727aa2b9993b))
+- *(deps)* Update rust crate tokio to v1.55.0 by [renovate\[bot\]](https://github.com/renovate[bot]) in [#4110](https://github.com/kristof-mattei/endless-ssh-rs-with-web/pull/4110) ([`a0f8f3c`](https://github.com/kristof-mattei/endless-ssh-rs-with-web/commit/a0f8f3c8e48f62086ea2aba3df5dc5511b896974))
+- *(deps)* Update rust crate maxminddb to v0.34.1 by [renovate\[bot\]](https://github.com/renovate[bot]) in [#4123](https://github.com/kristof-mattei/endless-ssh-rs-with-web/pull/4123) ([`bec9afd`](https://github.com/kristof-mattei/endless-ssh-rs-with-web/commit/bec9afd0472518e15595724a81cb3fc0163b1e57))
+- *(deps)* Update ip-address (npm) to v10.7.8 by [renovate\[bot\]](https://github.com/renovate[bot]) in [#4129](https://github.com/kristof-mattei/endless-ssh-rs-with-web/pull/4129) ([`f635acf`](https://github.com/kristof-mattei/endless-ssh-rs-with-web/commit/f635acf82d46368a1f689439d5cb1f4e6eeed41d))
+- *(deps)* Update maplibre-gl (npm) to v6.23.1 by [renovate\[bot\]](https://github.com/renovate[bot]) in [#4130](https://github.com/kristof-mattei/endless-ssh-rs-with-web/pull/4130) ([`509613b`](https://github.com/kristof-mattei/endless-ssh-rs-with-web/commit/509613bf4b3ae3b5f35a6648f43e4f3ac483c14c))
+- *(deps)* Update rust crate thiserror to v2.0.24 by [renovate\[bot\]](https://github.com/renovate[bot]) in [#4133](https://github.com/kristof-mattei/endless-ssh-rs-with-web/pull/4133) ([`ae63b12`](https://github.com/kristof-mattei/endless-ssh-rs-with-web/commit/ae63b123fbb796a89671a5032c2f3ee11988c150))
+- *(deps)* Update react-map-gl (npm) to v8.2.0 by [renovate\[bot\]](https://github.com/renovate[bot]) in [#4145](https://github.com/kristof-mattei/endless-ssh-rs-with-web/pull/4145) ([`008a7b9`](https://github.com/kristof-mattei/endless-ssh-rs-with-web/commit/008a7b95272c8868941b56769e5d383ffdfff73e))
+- *(deps)* Update rust crate uuid to v1.30.0 by [renovate\[bot\]](https://github.com/renovate[bot]) in [#4146](https://github.com/kristof-mattei/endless-ssh-rs-with-web/pull/4146) ([`fcef617`](https://github.com/kristof-mattei/endless-ssh-rs-with-web/commit/fcef617fadbb643d186fe45be6b273c6f7b94cf9))
+- Count a blocked send in `time_spent` and end it on disconnect by [Kristof Mattei](https://github.com/kristof-mattei) in [#4115](https://github.com/kristof-mattei/endless-ssh-rs-with-web/pull/4115) ([`2597675`](https://github.com/kristof-mattei/endless-ssh-rs-with-web/commit/259767516568c7dfdf7db8a8bdc575bf7c40bb23))
+- Rename the per-line `bytes_sent` field of the `Data sent` event to `line_bytes_sent` by [Kristof Mattei](https://github.com/kristof-mattei) in [#4124](https://github.com/kristof-mattei/endless-ssh-rs-with-web/pull/4124) ([`e9cff4c`](https://github.com/kristof-mattei/endless-ssh-rs-with-web/commit/e9cff4c750de41dbf86fc7306a3417403732d443))
+- Tell that `--max-line-length` is in bytes and includes the CRLF by [Kristof Mattei](https://github.com/kristof-mattei) in [#4126](https://github.com/kristof-mattei/endless-ssh-rs-with-web/pull/4126) ([`311d964`](https://github.com/kristof-mattei/endless-ssh-rs-with-web/commit/311d964e56e28b72a2b52e48d1e3ad404da63b8b))
+
+### 📚 Documentation
+
+- Refer to the version files in the README requirements by [Kristof Mattei](https://github.com/kristof-mattei) in [#4128](https://github.com/kristof-mattei/endless-ssh-rs-with-web/pull/4128) ([`da8a020`](https://github.com/kristof-mattei/endless-ssh-rs-with-web/commit/da8a020d65b7fcbf0001035cf55288416ef87fff))
+- Correct the code comments that break STE by [Kristof Mattei](https://github.com/kristof-mattei) in [#4127](https://github.com/kristof-mattei/endless-ssh-rs-with-web/pull/4127) ([`56951b2`](https://github.com/kristof-mattei/endless-ssh-rs-with-web/commit/56951b211cf07bd24f2988f41cd7c012501f400c))
+
+### 🚜 Refactor
+
+- Rename `len` and `maxlen` to `length` and `max_length` by [Kristof Mattei](https://github.com/kristof-mattei) in [#4106](https://github.com/kristof-mattei/endless-ssh-rs-with-web/pull/4106) ([`dd050ab`](https://github.com/kristof-mattei/endless-ssh-rs-with-web/commit/dd050ab754867f8c51cec452cacd0d1d5d294017))
+- Build the random line in an uninitialized `Box<[u8]>` by [Kristof Mattei](https://github.com/kristof-mattei) in [#4108](https://github.com/kristof-mattei/endless-ssh-rs-with-web/pull/4108) ([`4f6556a`](https://github.com/kristof-mattei/endless-ssh-rs-with-web/commit/4f6556acc467e0afc268277ba66067a41e09d2ee))
+- Write the printable ASCII range as byte literals by [Kristof Mattei](https://github.com/kristof-mattei) in [#4108](https://github.com/kristof-mattei/endless-ssh-rs-with-web/pull/4108) ([`8d41fa2`](https://github.com/kristof-mattei/endless-ssh-rs-with-web/commit/8d41fa224470d462cdb1034b829c255ba6d6a648))
+- Delete the unreachable `WouldBlock` arm of `sendline` by [Kristof Mattei](https://github.com/kristof-mattei) in [#4115](https://github.com/kristof-mattei/endless-ssh-rs-with-web/pull/4115) ([`5b08f9d`](https://github.com/kristof-mattei/endless-ssh-rs-with-web/commit/5b08f9dc4dd6ab243da0702a55c8fd064d70dc6e))
+- Dereference `Bytes` and `Box<[u8]>` with `&*` instead of `as_ref` by [Kristof Mattei](https://github.com/kristof-mattei) in [#4117](https://github.com/kristof-mattei/endless-ssh-rs-with-web/pull/4117) ([`83f43b8`](https://github.com/kristof-mattei/endless-ssh-rs-with-web/commit/83f43b804f7cbe4a265fd33efd3ac97696a5d55b))
+- Pass the RNG to `sendline` by [Kristof Mattei](https://github.com/kristof-mattei) in [#4119](https://github.com/kristof-mattei/endless-ssh-rs-with-web/pull/4119) ([`d863cea`](https://github.com/kristof-mattei/endless-ssh-rs-with-web/commit/d863cea60800af6649fb2bda2339e0c4ec512dc1))
+- Move `GetRandom` and `thread_rng` to `random.rs` by [Kristof Mattei](https://github.com/kristof-mattei) in [#4119](https://github.com/kristof-mattei/endless-ssh-rs-with-web/pull/4119) ([`8ddfa48`](https://github.com/kristof-mattei/endless-ssh-rs-with-web/commit/8ddfa48b70e4792050920b546c7b3ff53b85b84d))
+
+### 🧪 Testing
+
+- Assert the random ranges in the `randline_from` tests by [Kristof Mattei](https://github.com/kristof-mattei) in [#4105](https://github.com/kristof-mattei/endless-ssh-rs-with-web/pull/4105) ([`3fae3ae`](https://github.com/kristof-mattei/endless-ssh-rs-with-web/commit/3fae3aeffc9e16616262c115d2c1e9609d817d98))
+- Add `randline_from` tests for every printable byte and 255-byte lines by [Kristof Mattei](https://github.com/kristof-mattei) in [#4118](https://github.com/kristof-mattei/endless-ssh-rs-with-web/pull/4118) ([`983f24b`](https://github.com/kristof-mattei/endless-ssh-rs-with-web/commit/983f24bb2efda2544a0219382fcc613c3e408ae9))
+
+### ⚙️ Miscellaneous Tasks
+
+- *(vscode)* Use the TypeScript 7 language service by [Kristof Mattei](https://github.com/kristof-mattei) in [#4093](https://github.com/kristof-mattei/endless-ssh-rs-with-web/pull/4093) ([`e23e3dc`](https://github.com/kristof-mattei/endless-ssh-rs-with-web/commit/e23e3dcde62688eadb98d2ff8d7666860fb92d1c))
+- Let Renovate update the rustfmt nightly by [Kristof Mattei](https://github.com/kristof-mattei) in [#4088](https://github.com/kristof-mattei/endless-ssh-rs-with-web/pull/4088) ([`e9ec860`](https://github.com/kristof-mattei/endless-ssh-rs-with-web/commit/e9ec860c9b94accafd7f38da33dc0eda74d5eaf0))
+- Document the `matchStrings` constraint on `TOOLCHAIN` by [Kristof Mattei](https://github.com/kristof-mattei) in [#4089](https://github.com/kristof-mattei/endless-ssh-rs-with-web/pull/4089) ([`48a6a65`](https://github.com/kristof-mattei/endless-ssh-rs-with-web/commit/48a6a655a936173069595cde54723c3d2538cbbf))
+- Update dictionary by [Kristof Mattei](https://github.com/kristof-mattei) in [#4094](https://github.com/kristof-mattei/endless-ssh-rs-with-web/pull/4094) ([`4194c4f`](https://github.com/kristof-mattei/endless-ssh-rs-with-web/commit/4194c4ff6fddfe202cbafc7e7866d1b48e50fb6d))
+- Check the dependency licenses with `cargo-deny` by [Kristof Mattei](https://github.com/kristof-mattei) in [#4096](https://github.com/kristof-mattei/endless-ssh-rs-with-web/pull/4096) ([`c64e821`](https://github.com/kristof-mattei/endless-ssh-rs-with-web/commit/c64e821ebfb2c4df617a67070bb6ac6ba0425179))
+- Remove the `cargo-deny` license check by [Kristof Mattei](https://github.com/kristof-mattei) in [#4098](https://github.com/kristof-mattei/endless-ssh-rs-with-web/pull/4098) ([`1d1c4b7`](https://github.com/kristof-mattei/endless-ssh-rs-with-web/commit/1d1c4b74756612ed2ec4499837839cecc86d9306))
+- Run the tests under Miri by [Kristof Mattei](https://github.com/kristof-mattei) in [#4113](https://github.com/kristof-mattei/endless-ssh-rs-with-web/pull/4113) ([`49364e6`](https://github.com/kristof-mattei/endless-ssh-rs-with-web/commit/49364e6fa086d7d806048849efcf16abb18e6d6a))
 ## [1.2.12](https://github.com/kristof-mattei/endless-ssh-rs-with-web/compare/v1.2.11..v1.2.12) - 2026-12-16
 
 ### 🐛 Bug Fixes
