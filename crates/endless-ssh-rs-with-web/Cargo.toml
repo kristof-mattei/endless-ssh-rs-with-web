@@ -75,7 +75,7 @@ tracing-subscriber = { version = "=0.3.24", features = [
     "tracing-log",
 ] }
 url = { version = "=2.5.9", features = ["serde"] }
-uuid = { version = "=1.29.3", features = ["v7"] }
+uuid = { version = "=1.30.0", features = ["v7"] }
 
 [dev-dependencies]
 mockall = "=0.15.0"
