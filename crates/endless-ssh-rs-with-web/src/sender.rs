@@ -151,11 +151,9 @@ mod tests {
 
     #[tokio::test]
     async fn fail_not_connected() {
-        let error_not_connected = ErrorWrite {
+        let mut error_not_connected = ErrorWrite {
             error: ErrorKind::NotConnected,
         };
-
-        tokio::pin!(error_not_connected);
 
         let r = sendline(
             &mut error_not_connected,
@@ -169,11 +167,9 @@ mod tests {
 
     #[tokio::test]
     async fn error_connection_reset() {
-        let error_connection_reset = ErrorWrite {
+        let mut error_connection_reset = ErrorWrite {
             error: ErrorKind::ConnectionReset,
         };
-
-        tokio::pin!(error_connection_reset);
 
         let r = sendline(
             &mut error_connection_reset,
