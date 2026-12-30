@@ -2,35 +2,23 @@ use std::io::ErrorKind;
 
 use tracing::{Level, event};
 
-use crate::line::randline_from;
-use crate::random::GetRandom;
-
-pub(crate) fn sendline<T>(
-    target: &mut T,
-    rng: impl GetRandom,
-    max_length: usize,
-) -> impl Future<Output = Result<usize, ()>>
+/// Advances `line` past the bytes that `target` accepts, also when the send fails or the future is dropped.
+pub(crate) async fn sendline<T>(target: &mut T, line: &mut &[u8]) -> Result<(), ()>
 where
     T: tokio::io::AsyncWriteExt + Unpin + std::fmt::Debug,
 {
-    // the client task in `listener.rs` must be `Send`, and a `Send` future cannot hold `ThreadRng`, so we make the line outside the future
-    write_line(target, randline_from(rng, max_length))
-}
+    let line_length = line.len();
 
-async fn write_line<T>(target: &mut T, bytes: Box<[u8]>) -> Result<usize, ()>
-where
-    T: tokio::io::AsyncWriteExt + Unpin + std::fmt::Debug,
-{
-    match target.write_all(&bytes).await {
+    match target.write_all_buf(line).await {
         Ok(()) => {
             event!(
                 Level::TRACE,
                 ?target,
-                line_bytes_sent = bytes.len(),
+                line_bytes_sent = line_length,
                 "Data sent",
             );
 
-            Ok(bytes.len())
+            Ok(())
         },
         Err(error) => {
             if matches!(
@@ -63,9 +51,6 @@ mod tests {
     use pretty_assertions::assert_eq;
 
     use crate::sender::sendline;
-    use crate::test_utils::mock_rng;
-
-    const MAX_LENGTH: usize = 100;
 
     #[derive(Debug)]
     struct ErrorWrite {
@@ -138,14 +123,9 @@ mod tests {
             received: Vec::new(),
         };
 
-        let r = sendline(
-            &mut partial_write,
-            mock_rng(*b"abc", MAX_LENGTH),
-            MAX_LENGTH,
-        )
-        .await;
+        let r = sendline(&mut partial_write, &mut b"abc\r\n".as_slice()).await;
 
-        assert_eq!(Ok(5), r);
+        assert_eq!(Ok(()), r);
         assert_eq!(b"abc\r\n".as_slice(), partial_write.received);
     }
 
@@ -155,12 +135,7 @@ mod tests {
             error: ErrorKind::NotConnected,
         };
 
-        let r = sendline(
-            &mut error_not_connected,
-            mock_rng(*b"abc", MAX_LENGTH),
-            MAX_LENGTH,
-        )
-        .await;
+        let r = sendline(&mut error_not_connected, &mut b"abc\r\n".as_slice()).await;
 
         assert_eq!(Err(()), r);
     }
@@ -171,12 +146,7 @@ mod tests {
             error: ErrorKind::ConnectionReset,
         };
 
-        let r = sendline(
-            &mut error_connection_reset,
-            mock_rng(*b"abc", MAX_LENGTH),
-            MAX_LENGTH,
-        )
-        .await;
+        let r = sendline(&mut error_connection_reset, &mut b"abc\r\n".as_slice()).await;
 
         assert_eq!(Err(()), r);
     }
