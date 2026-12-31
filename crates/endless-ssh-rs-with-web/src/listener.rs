@@ -1,9 +1,11 @@
 use std::sync::Arc;
+use std::time::Duration;
 
 use color_eyre::eyre::{self, Context as _};
 use jiff::Timestamp;
 use tokio::net::TcpListener;
 use tokio::sync::{Semaphore, TryAcquireError};
+use tokio::time::sleep;
 use tokio_util::sync::CancellationToken;
 use tokio_util::task::TaskTracker;
 use tracing::{Level, event};
@@ -13,6 +15,41 @@ use crate::client::{ClientContext, handle_client};
 use crate::config::Config;
 use crate::ffi_wrapper::set_receive_buffer_size;
 use crate::task_tracker_ext::TaskTrackerExt as _;
+
+const RESOURCES_RETRY_DELAY: Duration = Duration::from_secs(1);
+
+#[cfg_attr(test, derive(Debug, PartialEq))]
+enum AcceptFailure {
+    /// One connection failed, the listener can accept the next one.
+    Connection,
+    /// The process or the system has no free file descriptors or memory. The connection stays in the queue, so an immediate retry fails again.
+    Resources,
+    Listener,
+}
+
+impl From<&std::io::Error> for AcceptFailure {
+    fn from(error: &std::io::Error) -> Self {
+        match error.raw_os_error() {
+            Some(
+                libc::ECONNABORTED
+                | libc::EINTR
+                | libc::EPERM
+                // accept(2): treat the pending network errors of the new socket like EAGAIN
+                | libc::EHOSTDOWN
+                | libc::EHOSTUNREACH
+                | libc::ENETDOWN
+                | libc::ENETUNREACH
+                | libc::ENONET
+                | libc::ENOPROTOOPT
+                | libc::EOPNOTSUPP
+                | libc::EPROTO
+                | libc::ETIMEDOUT,
+            ) => Self::Connection,
+            Some(libc::EMFILE | libc::ENFILE | libc::ENOBUFS | libc::ENOMEM) => Self::Resources,
+            _ => Self::Listener,
+        }
+    }
+}
 
 struct Listener {
     config: Arc<Config>,
@@ -129,29 +166,21 @@ impl Listener {
                     }
                 }
             },
-            Err(error) => match error.raw_os_error() {
-                Some(libc::EMFILE) => {
-                    // libc::EMFILE: this process has too many open handles
-                    event!(Level::WARN, ?error, "Unable to accept new connection");
-                },
-                Some(
-                    libc::ENFILE
-                    | libc::ECONNABORTED
-                    | libc::EINTR
-                    | libc::ENOBUFS
-                    | libc::ENOMEM
-                    | libc::EPROTO,
-                ) => {
-                    // libc::ENFILE: whole system has too many open handles
-                    // libc::ECONNABORTED: connection aborted while accepting
-                    // libc::EINTR: signal came in while handling this syscall,
-                    // libc::ENOBUFS: no buffer space
-                    // libc::ENOMEM: no memory
-                    // libc::EPROTO: protocol error
-                    // all are non fatal
+            Err(error) => match AcceptFailure::from(&error) {
+                AcceptFailure::Connection => {
                     event!(Level::INFO, ?error, "Unable to accept new connection");
                 },
-                _ => {
+                AcceptFailure::Resources => {
+                    event!(
+                        Level::WARN,
+                        ?error,
+                        retry_in = %humantime::format_duration(RESOURCES_RETRY_DELAY),
+                        "Unable to accept new connection"
+                    );
+
+                    sleep(RESOURCES_RETRY_DELAY).await;
+                },
+                AcceptFailure::Listener => {
                     return Err(
                         eyre::Report::new(error).wrap_err("Unable to accept new connection")
                     );
@@ -160,5 +189,49 @@ impl Listener {
         }
 
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::io::Error;
+
+    use pretty_assertions::assert_eq;
+
+    use super::AcceptFailure;
+
+    fn failure(errno: i32) -> AcceptFailure {
+        AcceptFailure::from(&Error::from_raw_os_error(errno))
+    }
+
+    #[test]
+    fn accept_failure_is_connection_for_pending_network_errors() {
+        // the TCP/IP errors that accept(2) lists for a retry
+        for errno in [
+            libc::ENETDOWN,
+            libc::EPROTO,
+            libc::ENOPROTOOPT,
+            libc::EHOSTDOWN,
+            libc::ENONET,
+            libc::EHOSTUNREACH,
+            libc::EOPNOTSUPP,
+            libc::ENETUNREACH,
+        ] {
+            assert_eq!(AcceptFailure::Connection, failure(errno));
+        }
+    }
+
+    #[test]
+    fn accept_failure_is_resources_for_exhausted_resources() {
+        for errno in [libc::EMFILE, libc::ENFILE, libc::ENOBUFS, libc::ENOMEM] {
+            assert_eq!(AcceptFailure::Resources, failure(errno));
+        }
+    }
+
+    #[test]
+    fn accept_failure_is_listener_for_invalid_socket() {
+        for errno in [libc::EBADF, libc::EINVAL, libc::ENOTSOCK] {
+            assert_eq!(AcceptFailure::Listener, failure(errno));
+        }
     }
 }
