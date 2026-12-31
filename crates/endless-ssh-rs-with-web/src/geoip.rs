@@ -31,6 +31,14 @@ enum MmapError {
     ),
 }
 
+#[cfg_attr(test, derive(Debug, PartialEq))]
+enum InitError {
+    /// The download failed, and there is no cached database.
+    NoDatabase,
+    /// The database file on disk does not load.
+    InvalidDatabase,
+}
+
 #[derive(Debug, Clone, Copy, Serialize)]
 #[cfg_attr(test, derive(ts_rs::TS), ts(export))]
 pub(crate) struct Coordinates {
@@ -62,32 +70,15 @@ impl GeoIpReader {
         let mut backoff = INIT_INITIAL_BACKOFF;
 
         for attempt in 1..=INIT_ATTEMPTS {
-            if let Some(geo_ip_reader) = GeoIpDbWrapper::init(license_key).await {
-                return Self {
-                    reader: ArcSwapOption::from_pointee(geo_ip_reader),
-                };
-            }
-
-            let geo_ip_path = database_path();
-            let geo_ip_path = geo_ip_path.as_path();
-
-            // remove files so that the download will trigger again
-            if let Err(db_removal) = std::fs::remove_file(geo_ip_path) {
-                event!(
-                    Level::ERROR,
-                    ?db_removal,
-                    path = %geo_ip_path.display(),
-                    "Failed to delete the GeoLite2 database"
-                );
-            }
-
-            if let Err(etag_removal) = std::fs::remove_file(geo_ip_path.with_extension("etag")) {
-                event!(
-                    Level::ERROR,
-                    ?etag_removal,
-                    path = %geo_ip_path.with_extension("etag").display(),
-                    "Failed to delete the GeoLite2 ETAG file"
-                );
+            match GeoIpDbWrapper::init(license_key).await {
+                Ok(geo_ip_reader) => {
+                    return Self {
+                        reader: ArcSwapOption::from_pointee(geo_ip_reader),
+                    };
+                },
+                // without the files, the next attempt downloads the database again
+                Err(InitError::InvalidDatabase) => remove_database(&database_path()),
+                Err(InitError::NoDatabase) => {},
             }
 
             if attempt < INIT_ATTEMPTS {
@@ -225,12 +216,34 @@ fn database_path() -> PathBuf {
     std::path::absolute(geo_ip_path).unwrap_or_else(|_error| geo_ip_path.to_path_buf())
 }
 
+fn remove_database(geo_ip_path: &Path) {
+    if let Err(db_removal) = std::fs::remove_file(geo_ip_path) {
+        event!(
+            Level::ERROR,
+            ?db_removal,
+            path = %geo_ip_path.display(),
+            "Failed to delete the GeoLite2 database"
+        );
+    }
+
+    let etag_path = geo_ip_path.with_extension("etag");
+
+    if let Err(etag_removal) = std::fs::remove_file(&etag_path) {
+        event!(
+            Level::ERROR,
+            ?etag_removal,
+            path = %etag_path.display(),
+            "Failed to delete the GeoLite2 ETAG file"
+        );
+    }
+}
+
 struct GeoIpDbWrapper {
     db: maxminddb::Reader<Mmap>,
 }
 
 impl GeoIpDbWrapper {
-    async fn init(license_key: &str) -> Option<GeoIpDbWrapper> {
+    async fn init(license_key: &str) -> Result<GeoIpDbWrapper, InitError> {
         let geo_ip_path = database_path();
 
         // make the parent directories of the database file, `create_dir_all` does not fail if the directories exist
@@ -243,17 +256,31 @@ impl GeoIpDbWrapper {
             }
         }
 
-        if should_download_database(license_key, &geo_ip_path).await {
-            if let Err(error) = download_database(license_key, geo_ip_path.clone()).await {
-                event!(Level::ERROR, ?error, "Failed to download GeoLite2 database");
-
-                return None;
-            }
+        let download = if should_download_database(license_key, &geo_ip_path).await {
+            download_database(license_key, geo_ip_path.clone()).await
         } else {
             event!(Level::INFO, "GeoLite2 database up to date");
+
+            Ok(())
+        };
+
+        GeoIpDbWrapper::load_after_download(download, &geo_ip_path)
+    }
+
+    /// Loads the cached database if the download failed.
+    fn load_after_download(
+        download: Result<(), eyre::Report>,
+        geo_ip_path: &Path,
+    ) -> Result<GeoIpDbWrapper, InitError> {
+        if let Err(error) = download {
+            event!(Level::ERROR, ?error, "Failed to download GeoLite2 database");
+
+            if !std::fs::exists(geo_ip_path).unwrap_or(false) {
+                return Err(InitError::NoDatabase);
+            }
         }
 
-        GeoIpDbWrapper::load(&geo_ip_path)
+        GeoIpDbWrapper::load(geo_ip_path).ok_or(InitError::InvalidDatabase)
     }
 
     fn load(geo_ip_path: &Path) -> Option<GeoIpDbWrapper> {
@@ -490,4 +517,106 @@ fn try_mmap_file(path: &Path) -> Result<Mmap, MmapError> {
 
     // SAFETY: the file is never modified in place, see `download_database`
     Ok(unsafe { MmapOptions::new().map(&file_read) }?)
+}
+
+#[cfg(test)]
+mod tests {
+    use std::path::PathBuf;
+
+    use color_eyre::eyre;
+    use pretty_assertions::assert_eq;
+
+    use super::{GeoIpDbWrapper, InitError};
+
+    /// A database without networks: a search tree of one empty node, the 16 byte separator, and the metadata map.
+    fn empty_database() -> Vec<u8> {
+        // the control bytes of the MaxMind DB format: the type in the high bits, the size in the low bits
+        const STRING: u8 = 0x40;
+
+        let metadata: [(&str, &[u8]); 9] = [
+            ("binary_format_major_version", b"\xa1\x02"),
+            ("binary_format_minor_version", b"\xa0"),
+            ("build_epoch", b"\x00\x02"),
+            ("database_type", b"\x44Test"),
+            ("description", b"\xe0"),
+            ("ip_version", b"\xa1\x06"),
+            ("languages", b"\x00\x04"),
+            ("node_count", b"\xc1\x01"),
+            ("record_size", b"\xa1\x18"),
+        ];
+
+        let mut database = b"\0\0\x01\0\0\x01".to_vec();
+
+        database.extend([0; 16]);
+        database.extend(b"\xab\xcd\xefMaxMind.com\xe9");
+
+        for (key, value) in metadata {
+            database.push(STRING | u8::try_from(key.len()).unwrap());
+            database.extend(key.as_bytes());
+            database.extend(value);
+        }
+
+        database
+    }
+
+    struct CachedDatabase {
+        directory: PathBuf,
+        path: PathBuf,
+    }
+
+    impl CachedDatabase {
+        fn new(contents: Option<&[u8]>) -> Self {
+            let directory =
+                std::env::temp_dir().join(format!("endless-ssh-rs-geoip-{}", uuid::Uuid::now_v7()));
+            let path = directory.join("GeoLite2-City.mmdb");
+
+            std::fs::create_dir_all(&directory).unwrap();
+
+            if let Some(contents) = contents {
+                std::fs::write(&path, contents).unwrap();
+            }
+
+            Self { directory, path }
+        }
+
+        fn load_after_failed_download(&self) -> Result<(), InitError> {
+            GeoIpDbWrapper::load_after_download(Err(eyre::eyre!("download failed")), &self.path)
+                .map(|_wrapper| ())
+        }
+    }
+
+    impl Drop for CachedDatabase {
+        fn drop(&mut self) {
+            let _r = std::fs::remove_dir_all(&self.directory);
+        }
+    }
+
+    #[cfg_attr(not(miri), test)]
+    #[cfg_attr(miri, expect(unused, reason = "This test doesn't work with Miri"))]
+    fn load_after_download_uses_cached_database_after_failed_download() {
+        let cached = CachedDatabase::new(Some(&empty_database()));
+
+        assert_eq!(Ok(()), cached.load_after_failed_download());
+    }
+
+    #[cfg_attr(not(miri), test)]
+    #[cfg_attr(miri, expect(unused, reason = "This test doesn't work with Miri"))]
+    fn load_after_download_rejects_corrupt_cached_database() {
+        let cached = CachedDatabase::new(Some(b"corrupt"));
+
+        assert_eq!(
+            Err(InitError::InvalidDatabase),
+            cached.load_after_failed_download()
+        );
+    }
+
+    #[test]
+    fn load_after_download_without_cached_database_fails() {
+        let cached = CachedDatabase::new(None);
+
+        assert_eq!(
+            Err(InitError::NoDatabase),
+            cached.load_after_failed_download()
+        );
+    }
 }
