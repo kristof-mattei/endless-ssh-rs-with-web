@@ -16,18 +16,19 @@ use crate::config::Config;
 use crate::ffi_wrapper::set_receive_buffer_size;
 use crate::task_tracker_ext::TaskTrackerExt as _;
 
-const RESOURCES_RETRY_DELAY: Duration = Duration::from_secs(1);
+const ACCEPT_RETRY_DELAY: Duration = Duration::from_secs(1);
 
 #[cfg_attr(test, derive(Debug, PartialEq))]
-enum AcceptFailure {
-    /// One connection failed, the listener can accept the next one.
-    Connection,
-    /// The process or the system has no free file descriptors or memory. The connection stays in the queue, so an immediate retry fails again.
-    Resources,
-    Listener,
+enum AcceptErrorAction {
+    /// The error is about one connection, so an immediate retry is possible.
+    Retry,
+    /// No free file descriptors or memory. The connection stays in the queue, so an immediate retry fails again.
+    RetryAfterDelay,
+    /// The listening socket is not usable, or the error is unknown.
+    Stop,
 }
 
-impl From<&std::io::Error> for AcceptFailure {
+impl From<&std::io::Error> for AcceptErrorAction {
     fn from(error: &std::io::Error) -> Self {
         match error.raw_os_error() {
             Some(
@@ -44,9 +45,9 @@ impl From<&std::io::Error> for AcceptFailure {
                 | libc::EOPNOTSUPP
                 | libc::EPROTO
                 | libc::ETIMEDOUT,
-            ) => Self::Connection,
-            Some(libc::EMFILE | libc::ENFILE | libc::ENOBUFS | libc::ENOMEM) => Self::Resources,
-            _ => Self::Listener,
+            ) => Self::Retry,
+            Some(libc::EMFILE | libc::ENFILE | libc::ENOBUFS | libc::ENOMEM) => Self::RetryAfterDelay,
+            _ => Self::Stop,
         }
     }
 }
@@ -166,21 +167,21 @@ impl Listener {
                     }
                 }
             },
-            Err(error) => match AcceptFailure::from(&error) {
-                AcceptFailure::Connection => {
+            Err(error) => match AcceptErrorAction::from(&error) {
+                AcceptErrorAction::Retry => {
                     event!(Level::INFO, ?error, "Unable to accept new connection");
                 },
-                AcceptFailure::Resources => {
+                AcceptErrorAction::RetryAfterDelay => {
                     event!(
                         Level::WARN,
                         ?error,
-                        retry_in = %humantime::format_duration(RESOURCES_RETRY_DELAY),
+                        retry_in = %humantime::format_duration(ACCEPT_RETRY_DELAY),
                         "Unable to accept new connection"
                     );
 
-                    sleep(RESOURCES_RETRY_DELAY).await;
+                    sleep(ACCEPT_RETRY_DELAY).await;
                 },
-                AcceptFailure::Listener => {
+                AcceptErrorAction::Stop => {
                     return Err(
                         eyre::Report::new(error).wrap_err("Unable to accept new connection")
                     );
@@ -198,14 +199,14 @@ mod tests {
 
     use pretty_assertions::assert_eq;
 
-    use super::AcceptFailure;
+    use super::AcceptErrorAction;
 
-    fn failure(errno: i32) -> AcceptFailure {
-        AcceptFailure::from(&Error::from_raw_os_error(errno))
+    fn action(errno: i32) -> AcceptErrorAction {
+        AcceptErrorAction::from(&Error::from_raw_os_error(errno))
     }
 
     #[test]
-    fn accept_failure_is_connection_for_pending_network_errors() {
+    fn accept_error_action_is_retry_for_pending_network_errors() {
         // the TCP/IP errors that accept(2) lists for a retry
         for errno in [
             libc::ENETDOWN,
@@ -217,21 +218,21 @@ mod tests {
             libc::EOPNOTSUPP,
             libc::ENETUNREACH,
         ] {
-            assert_eq!(AcceptFailure::Connection, failure(errno));
+            assert_eq!(AcceptErrorAction::Retry, action(errno));
         }
     }
 
     #[test]
-    fn accept_failure_is_resources_for_exhausted_resources() {
+    fn accept_error_action_is_retry_after_delay_for_exhausted_resources() {
         for errno in [libc::EMFILE, libc::ENFILE, libc::ENOBUFS, libc::ENOMEM] {
-            assert_eq!(AcceptFailure::Resources, failure(errno));
+            assert_eq!(AcceptErrorAction::RetryAfterDelay, action(errno));
         }
     }
 
     #[test]
-    fn accept_failure_is_listener_for_invalid_socket() {
+    fn accept_error_action_is_stop_for_invalid_socket() {
         for errno in [libc::EBADF, libc::EINVAL, libc::ENOTSOCK] {
-            assert_eq!(AcceptFailure::Listener, failure(errno));
+            assert_eq!(AcceptErrorAction::Stop, action(errno));
         }
     }
 }
