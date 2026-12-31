@@ -413,7 +413,8 @@ const TIERS: [Tier; 4] = [
     Tier {
         table: "connections_5min",
         bucket_seconds: 300,
-        max_span: Some(SignedDuration::from_hours(7 * 24)),
+        // a 7 day range is already older than the 7 day retention when the request arrives
+        max_span: Some(SignedDuration::from_hours(5 * 24)),
         retention: Some(SignedDuration::from_hours(7 * 24)),
     },
     Tier {
