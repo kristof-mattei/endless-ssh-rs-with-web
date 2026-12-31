@@ -20,6 +20,7 @@ use crate::events::{
     broadcast_connection_event,
 };
 use crate::geoip::GeoIpReader;
+use crate::line::randline_from;
 use crate::utils::serde::Timestamp;
 use crate::{random, sender};
 
@@ -173,29 +174,30 @@ async fn listen_forever(
 
         event!(Level::DEBUG, %addr, "Processing client");
 
+        let line = randline_from(random::thread_rng(), config.max_line_length.get().into());
+        let mut unsent = &*line;
+
         let send_result = tokio::select! {
             biased;
-            () = context.cancellation_token.cancelled() => {
-                break Instant::now();
-            },
-            result = sender::sendline(&mut stream, random::thread_rng(), config.max_line_length.get().into()) => {
-                result
-            },
-            () = disconnected(async_epfd.as_ref(), addr) => {
+            () = context.cancellation_token.cancelled() => None,
+            result = sender::sendline(&mut stream, &mut unsent) => Some(result),
+            () = disconnected(async_epfd.as_ref(), addr) => Some(Err(())),
+        };
+
+        // a blocked or failed send can write a part of the line
+        bytes_sent += line.len() - unsent.len();
+
+        match send_result {
+            Some(Ok(())) => {},
+            Some(Err(())) => {
                 event!(Level::TRACE, %addr, bytes_sent, "Client gone");
 
                 break Instant::now();
             },
-        };
-
-        let Ok(sent) = send_result else {
-            event!(Level::TRACE, %addr, bytes_sent, "Client gone");
-
-            break Instant::now();
-        };
+            None => break Instant::now(),
+        }
 
         last_sent_at = Instant::now();
-        bytes_sent += sent;
 
         if let Some(mut info) = context.active_connections.get_mut(&addr) {
             info.bytes_sent = bytes_sent;
@@ -319,7 +321,8 @@ mod tests {
     use std::time::Duration;
 
     use dashmap::DashMap;
-    use tokio::io::AsyncWriteExt as _;
+    use pretty_assertions::assert_eq;
+    use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
     use tokio::net::{TcpSocket, TcpStream};
     use tokio::sync::broadcast::error::RecvError;
     use tokio::sync::{broadcast, mpsc};
@@ -431,6 +434,25 @@ mod tests {
             time_spent,
             minimum
         );
+    }
+
+    #[cfg_attr(not(miri), tokio::test)]
+    #[cfg_attr(miri, expect(unused, reason = "This test doesn't work with Miri"))]
+    async fn listen_forever_counts_accepted_bytes_of_blocked_send() {
+        let (mut peer, listen_forever, _) = spawn_blocked_listen_forever().await;
+
+        peer.shutdown().await.unwrap();
+
+        let (_, bytes_sent) = timeout(Duration::from_secs(5), listen_forever)
+            .await
+            .expect("peer write shutdown did not end listen_forever")
+            .unwrap();
+
+        let mut received = Vec::new();
+
+        peer.read_to_end(&mut received).await.unwrap();
+
+        assert_eq!(received.len(), bytes_sent);
     }
 
     #[cfg_attr(not(miri), tokio::test)]
