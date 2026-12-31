@@ -21,8 +21,8 @@ pub(super) fn build_api_router(state: ApplicationState) -> Router {
 
 #[derive(Debug, Deserialize)]
 pub(super) struct StatsQueryParams {
-    from: Option<String>,
-    to: Option<String>,
+    from: Option<Timestamp>,
+    to: Option<Timestamp>,
 }
 
 #[derive(Debug, Error, PartialEq)]
@@ -34,23 +34,15 @@ enum InvalidRange {
 }
 
 impl StatsQueryParams {
-    /// Returns `None` without `from` and `to`. An invalid `to` becomes `now`, and a missing or invalid `from` becomes 24 hours before `to`.
+    /// Returns `None` without `from` and `to`. A missing `to` becomes `now`, and a missing `from` becomes 24 hours before `to`.
     fn range(&self, now: Timestamp) -> Result<Option<(Timestamp, Timestamp)>, InvalidRange> {
         if self.from.is_none() && self.to.is_none() {
             return Ok(None);
         }
 
-        let to = self
-            .to
-            .as_deref()
-            .and_then(|s| s.parse::<Timestamp>().ok())
-            .unwrap_or(now);
+        let to = self.to.unwrap_or(now);
 
-        let from = match self
-            .from
-            .as_deref()
-            .and_then(|s| s.parse::<Timestamp>().ok())
-        {
+        let from = match self.from {
             Some(from) => from,
             None => to
                 .checked_sub(SignedDuration::from_hours(24))
@@ -87,6 +79,8 @@ async fn stats_handler(
 
 #[cfg(test)]
 mod tests {
+    use axum::extract::Query;
+    use axum::http::{StatusCode, Uri};
     use jiff::{SignedDuration, Timestamp};
     use pretty_assertions::assert_eq;
 
@@ -94,30 +88,35 @@ mod tests {
 
     const NOW: Timestamp = Timestamp::UNIX_EPOCH;
 
-    fn range(
-        from: Option<Timestamp>,
-        to: Option<Timestamp>,
-    ) -> Result<Option<(Timestamp, Timestamp)>, InvalidRange> {
-        let params = StatsQueryParams {
-            from: from.map(|from| from.to_string()),
-            to: to.map(|to| to.to_string()),
-        };
-
-        params.range(NOW)
+    fn parse(uri: &'static str) -> Result<StatsQueryParams, StatusCode> {
+        Query::try_from_uri(&Uri::from_static(uri))
+            .map(|Query(params)| params)
+            .map_err(|rejection| rejection.status())
     }
 
     #[test]
     fn range_without_from_starts_24_hours_before_to() {
         let from = NOW - SignedDuration::from_hours(24);
 
-        assert_eq!(Ok(Some((from, NOW))), range(None, Some(NOW)));
+        assert_eq!(
+            Ok(Some((from, NOW))),
+            StatsQueryParams {
+                from: None,
+                to: Some(NOW)
+            }
+            .range(NOW)
+        );
     }
 
     #[test]
     fn range_rejects_to_without_24_earlier_hours() {
         assert_eq!(
             Err(InvalidRange::ToTooEarly),
-            range(None, Some(Timestamp::MIN))
+            StatsQueryParams {
+                from: None,
+                to: Some(Timestamp::MIN)
+            }
+            .range(NOW)
         );
     }
 
@@ -125,7 +124,31 @@ mod tests {
     fn range_rejects_from_after_to() {
         assert_eq!(
             Err(InvalidRange::Reversed),
-            range(Some(NOW), Some(Timestamp::MIN))
+            StatsQueryParams {
+                from: Some(NOW),
+                to: Some(Timestamp::MIN)
+            }
+            .range(NOW)
         );
+    }
+
+    #[test]
+    fn query_accepts_rfc3339_timestamps() {
+        let params =
+            parse("/stats?from=1970-01-01T00%3A00%3A00Z&to=1970-01-01T00%3A00%3A00.123456789Z")
+                .unwrap();
+
+        assert_eq!(Some(NOW), params.from);
+        assert_eq!(
+            Some(NOW + SignedDuration::from_nanos(123_456_789)),
+            params.to
+        );
+    }
+
+    #[test]
+    fn query_rejects_invalid_timestamps() {
+        for uri in ["/stats?from=x", "/stats?to=x", "/stats?from="] {
+            assert_eq!(Some(StatusCode::BAD_REQUEST), parse(uri).err());
+        }
     }
 }
