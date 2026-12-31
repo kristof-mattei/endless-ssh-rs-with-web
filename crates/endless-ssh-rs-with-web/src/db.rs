@@ -381,6 +381,23 @@ impl Tier {
             if covers(tier) { tier } else { picked }
         })
     }
+
+    /// The finest tier that still has data at `from` and permits the span.
+    fn for_range(
+        (from, to): (jiff::Timestamp, jiff::Timestamp),
+        now: jiff::Timestamp,
+    ) -> &'static Tier {
+        let span = to - from;
+        let age = now - from;
+
+        // a long span uses wider buckets, so the query returns fewer rows
+        let by_span = Tier::finest(|tier| tier.max_span.is_none_or(|max_span| span <= max_span));
+
+        let by_retention =
+            Tier::finest(|tier| tier.retention.is_none_or(|retention| age <= retention));
+
+        by_span.max(by_retention)
+    }
 }
 
 impl PartialEq for Tier {
@@ -439,20 +456,12 @@ pub(crate) struct StatsResponse {
     pub rows: Vec<StatsRow>,
 }
 
-/// Pick the finest tier whose retention still covers `from`, coarsened by span, and return rows for [from, to).
+/// Return rows for [from, to).
 async fn get_stats_ranged(
     pool: &PgPool,
     (from, to): (jiff::Timestamp, jiff::Timestamp),
 ) -> Result<StatsResponse, sqlx::Error> {
-    let span = to - from;
-    let age = jiff::Timestamp::now() - from;
-
-    // coarsen for long spans to keep the row count bounded
-    let by_span = Tier::finest(|tier| tier.max_span.is_none_or(|max_span| span <= max_span));
-
-    let by_retention = Tier::finest(|tier| tier.retention.is_none_or(|retention| age <= retention));
-
-    let tier = by_span.max(by_retention);
+    let tier = Tier::for_range((from, to), jiff::Timestamp::now());
 
     let sql = format!(
         "
@@ -573,5 +582,23 @@ pub(crate) async fn get_stats(
     match from_to {
         Some(from_to) => get_stats_ranged(pool, from_to).await,
         None => get_stats_all(pool).await,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use jiff::{SignedDuration, Timestamp};
+    use pretty_assertions::assert_eq;
+
+    use super::Tier;
+
+    #[test]
+    fn tier_for_old_short_range_still_has_data() {
+        let now = Timestamp::UNIX_EPOCH;
+        let from = now - SignedDuration::from_hours(3 * 24);
+        let to = from + SignedDuration::from_hours(1);
+
+        // the span permits `connections_1min`, but its retention is 48 hours
+        assert_eq!("connections_5min", Tier::for_range((from, to), now).table);
     }
 }
