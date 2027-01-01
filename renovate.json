@@ -24,6 +24,13 @@
     ],
     "packageRules": [
         {
+            "description": "Group `jiff` and `jiff-sqlx`, a `jiff-sqlx` release can require a newer `jiff` than the pinned version",
+            "groupName": "jiff",
+            "matchDatasources": ["crate"],
+            "matchPackageNames": ["jiff", "jiff-sqlx"],
+            "matchUpdateTypes": ["major", "minor", "patch"]
+        },
+        {
             "matchDepNames": ["rust-nightly"],
             "schedule": ["* 0-3 * * 1"],
             "updateNotScheduled": true
